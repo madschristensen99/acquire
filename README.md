@@ -1,91 +1,117 @@
-# Acquire Game - Fhenix FHE Implementation
+# Acquire Online
 
-A blockchain implementation of the classic Acquire board game using Fhenix's Fully Homomorphic Encryption (FHE) to keep player hands and shares private.
+A full multiplayer implementation of the classic Acquire board game using:
 
-## Features
+- Supabase Auth for email/OAuth sign-in
+- Supabase Postgres for games, players, authoritative state, moves, and push subscriptions
+- Supabase Realtime for game-update notifications
+- A Node/Express authoritative rules server
+- The existing Acquire browser UI/PWA
 
-- **Private Player Data**: Player tiles and shares are encrypted using FHE
-- **Public Cash Balances**: Player cash is publicly visible for transparency
-- **On-chain Game Logic**: All game rules enforced by smart contract
-- **2-6 Players**: Supports standard Acquire player count
-- **Hotel Chain Management**: Form and manage hotel chains on a 12x9 board
-- **Share Trading**: Buy and sell shares in hotel chains
+The blockchain/FHE implementation has been archived in `legacy-blockchain/` and is not used at runtime.
 
-## Game Mechanics
+## Architecture
 
-The contract implements core Acquire gameplay:
-- Players join the game and receive initial cash (6000)
-- Each player gets 6 random tiles (encrypted)
-- Players take turns placing tiles on the board
-- Adjacent tiles form hotel chains
-- Players can purchase shares in hotel chains
-- Game ends when triggered by players
+```text
+Browser PWA
+  ├─ Supabase Auth session
+  ├─ sends game actions to the API
+  └─ subscribes to realtime lobby/game metadata
+
+Node/Express server
+  ├─ verifies Supabase JWTs
+  ├─ validates every move with the shared Acquire rules engine
+  ├─ stores authoritative private state in Postgres
+  ├─ returns filtered per-player views
+  └─ sends optional Web Push turn notifications
+
+Supabase Postgres
+  ├─ profiles
+  ├─ games / game_players
+  ├─ game_states / game_moves
+  └─ push_subscriptions
+```
+
+The server never returns other players' hands or the tile-bag order. Clients receive a filtered view for their own seat.
 
 ## Setup
 
-1. Install dependencies:
-```bash
-npm install
-```
+### 1. Create Supabase
 
-2. Create a `.env` file based on `.env.example`:
+1. Create a Supabase project.
+2. Open the SQL editor.
+3. Run `supabase/migrations/001_initial.sql`.
+4. In Authentication → Providers, enable Email.
+5. In Authentication → URL Configuration:
+   - local development Site URL: `http://localhost:3001`
+   - add your production URL when deployed
+
+### 2. Configure environment
+
 ```bash
 cp .env.example .env
 ```
 
-3. Add your private key to `.env`
+Fill in:
 
-4. Compile the contract:
 ```bash
-npm run compile
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your-public-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+PORT=3001
 ```
 
-## Deployment
+The service role key must remain server-side only. Never commit `.env`.
 
-Deploy to Fhenix testnet:
+Optional push notifications:
+
 ```bash
-npm run deploy
+npm run generate-vapid
 ```
 
-Deploy to local network:
+Copy the generated keys into `.env` and set `VAPID_EMAIL`.
+
+### 3. Run
+
 ```bash
-npm run deploy:local
+npm install
+npm run dev
 ```
 
-## Contract Structure
+Open `http://localhost:3001`.
 
-### Key Components
+Sign in with an email magic link, choose a username, create an online game, and share the six-character code or invite link.
 
-- **Player**: Stores player data (public cash, encrypted tiles and shares)
-- **BoardTile**: Represents board state with encrypted hotel chain info
-- **GameState**: Tracks game progress and current player
+## Tests
 
-### Main Functions
+```bash
+npm test
+```
 
-- `joinGame()`: Join a game before it starts
-- `startGame()`: Initialize the game with 2-6 players
-- `placeTile()`: Place a tile on the board (encrypted tile index)
-- `purchaseShares()`: Buy shares in a hotel chain (encrypted)
-- `getPlayerCash()`: View any player's cash balance (public)
-- `getPlayerShares()`: View your encrypted share holdings
-- `getPlayerTile()`: View one of your encrypted tiles
+The test suite covers the shared rules engine, including serialization, hidden-state views, turn validation, purchase limits, merger disposal, and delayed end-game declaration.
 
-## Privacy Features
+## Gameplay rules implemented
 
-Sensitive player data is encrypted using Fhenix FHE:
-- Tile holdings (private)
-- Share counts (private)
-- Board state (hotel chains)
+- 2-6 players
+- starting tiles and nearest-to-1A first player
+- six-tile hands
+- tile placement
+- chain founding with a free share
+- chain growth
+- mergers, tied mergers, majority/minority bonuses
+- sell/trade/hold merger disposal for each shareholder
+- maximum three shares per turn
+- safe chains and dead tiles
+- optional end-game declaration when a chain is 41+ tiles or all active chains are safe
+- end-game bonuses and stock liquidation
 
-Player cash balances are public for game transparency. Players can only decrypt their own encrypted data using permission-based access control.
+## Important production notes
 
-## Technology Stack
+- Game state writes are server-authoritative; browsers cannot directly overwrite state.
+- `game_states` and `game_moves` have no client read policies. Clients use the API's filtered view endpoint.
+- Realtime events carry only lobby/game metadata; clients then fetch their authorized view.
+- Run the server behind HTTPS in production so service workers and push notifications work correctly.
 
-- **Solidity 0.8.19**: Smart contract language
-- **Fhenix Protocol**: FHE encryption library
-- **Hardhat**: Development environment
-- **Ethers.js**: Ethereum interaction library
+## Legacy blockchain code
 
-## License
-
-MIT
+The former Fhenix/FHE contracts, Dynamic wallet auth, faucet code, Mongo/Rust notification server, Hardhat tests, and blockchain deployment documentation are preserved in `legacy-blockchain/` for reference only. They are not part of the application runtime.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Play Acquire board game on the blockchain with FHE privacy">
+<meta name="description" content="Play Acquire online with friends">
 <meta name="theme-color" content="#3b3028">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,7 +12,9 @@
 <link rel="icon" type="image/svg+xml" href="./icons/icon-192x192.svg">
 <title>ACQUIRE</title>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/ethers@6.9.0/dist/ethers.umd.min.js"></script>
+<script src="./vendor/supabase.js"></script>
+<script src="./acquire-engine.js"></script>
+<script src="./supabase-auth.js"></script>
 <style>
 :root {
   --bg: #f5f0e8;
@@ -606,9 +608,7 @@ header {
   font-size: 12px; color: var(--text-mid); text-align: center;
   margin-bottom: 12px;
 }
-#dynamic-auth {
-  margin-bottom: 12px;
-}
+
 .pwa-install {
   display: none; margin-top: 12px;
 }
@@ -910,13 +910,14 @@ function newGame(names){
   const board=new Array(TT).fill(null);
   const startTiles=[];
   pl.forEach((p,i)=>{
-    if(bag.length){const t=bag.pop();board[t]='placed';startTiles.push({name:p.name,tile:t});}
+    if(bag.length){const t=bag.pop();board[t]='placed';startTiles.push({name:p.name,tile:t,playerIndex:i});}
   });
   // Deal 6 tiles to each player
   pl.forEach(p=>{for(let i=0;i<6;i++)if(bag.length)p.hand.push(bag.pop());p.hand.sort((a,b)=>a-b);});
-  // Random starting player
-  const cp=Math.floor(Math.random()*pl.length);
-  const st={board,chains:{},ca:{},sb:{},bag,pl,cp,phase:'place',msg:'Place a tile.',log:[],pm:null,pft:null,pfa:null,_bm:false};
+  // Starting player is the player whose tile is nearest 1A.
+  const first=startTiles.reduce((best,entry)=>entry.tile<best.tile?entry:best,startTiles[0]);
+  const cp=first.playerIndex;
+  const st={board,chains:{},ca:{},sb:{},bag,pl,cp,phase:'place',msg:'Place a tile.',log:[],pm:null,pft:null,pfa:null,_bm:false,endDeclared:false};
   startTiles.forEach(x=>st.log.push(`${x.name} drew starting tile ${tl(x.tile)}.`));
   st.log.push(`${pl[cp].name} goes first.`);
   return st;
@@ -930,6 +931,8 @@ function dead(i){const a=adj(i);const ac=new Set();const ap=[];a.forEach(x=>{con
 function cpn(){return S.pl[S.cp].name;}
 function log(m){S.log.push(m);}
 
+function absorbPlaced(c){let ch=true;while(ch){ch=false;S.chains[c].forEach(t=>{adj(t).forEach(a=>{if(S.board[a]==='placed'){S.board[a]=c;S.chains[c].add(a);ch=true;}});});}}
+
 function place(idx){
   const p=S.pl[S.cp];
   const hi=p.hand.indexOf(idx);
@@ -939,12 +942,13 @@ function place(idx){
   const cl=[...ac];
   if(cl.length===0){
     if(ap.length>0){const av=avC();if(av.length===0){S.board[idx]='placed';log(`${cpn()} placed ${tl(idx)}.`);}
-      else{S.board[idx]='placed';S.pft=idx;S.pfa=ap;if(av.length===1)found(av[0]);else{S.phase='found';S.msg='Choose a chain to found.';}return;}}
+      else{S.board[idx]='placed';S.pft=idx;S.pfa=ap;if(av.length===1){found(av[0]);return;}else{S.phase='found';S.msg='Choose a chain to found.';}return;}}
     else{S.board[idx]='placed';log(`${cpn()} placed ${tl(idx)}.`);}
     toBuy();
   }else if(cl.length===1){
     const c=cl[0];S.board[idx]=c;S.chains[c].add(idx);
     ap.forEach(x=>{S.board[x]=c;S.chains[c].add(x);});
+    absorbPlaced(c);
     log(`${cpn()} grew ${CL[c]} to ${cs(c)}.`);toBuy();
   }else{S.board[idx]='placed';startMerge(idx,cl,ap);}
 }
@@ -965,7 +969,7 @@ function startMerge(t,cl,ap){
   else{S.phase='mergeWin';S.msg='Tied chains - choose the surviving chain.';S.pm.tw=w;}
 }
 function pickWin(c){const m=S.pm;m.w=c;m.df=m.cl.filter(x=>x!==c);m.df.sort((a,b)=>cs(b)-cs(a));m.tw=null;startDR();}
-function startDR(){const m=S.pm;if(m.cd>=m.df.length){finMerge();return;}payB(m.df[m.cd]);m.cd2=S.cp;m.dp=[];promptDisp();}
+function startDR(){const m=S.pm;if(m.cd>=m.df.length){finMerge();return;}payB(m.df[m.cd]);m.cd2=S.cp;m.dp=[S.cp];promptDisp();}
 function payB(c){
   const s=cs(c),maj=majB(c,s),min=minB(c,s);
   let h=S.pl.map((p,i)=>({i,s:p.stocks[c]})).filter(x=>x.s>0);h.sort((a,b)=>b.s-a.s);
@@ -999,8 +1003,6 @@ function finMerge(){
 function toBuy(){
   const ch=acC();
   if(!ch.length){endTurn();return;}
-  // Check for mandatory end: any chain >= 41 tiles
-  if(ch.some(c=>cs(c)>=41)){endGame();return;}
   const p=S.pl[S.cp];
   const canAfford=ch.some(c=>{const pr=sp(c,cs(c));return pr>0&&pr<=p.cash&&S.sb[c]>0;});
   // Optional end: all chains are safe (player can choose to end)
@@ -1010,7 +1012,7 @@ function toBuy(){
   // Always show buy modal - player needs to click Pass even if they can't afford
   S.phase='buy';S.msg=canAfford?'Buy up to 3 shares.':'No shares available in your price range.';ba={};S._bm=true;
 }
-function canEnd(){const a=acC();if(!a.length)return false;return a.every(c=>safe(c));}
+function canEnd(){const a=acC();if(!a.length)return false;return a.some(c=>cs(c)>=41)||a.every(c=>safe(c));}
 function buyS(pur){
   const p=S.pl[S.cp];let tot=0,cnt=0;
   for(const[c,n]of Object.entries(pur)){if(n<=0)continue;tot+=sp(c,cs(c))*n;cnt+=n;}
@@ -1056,15 +1058,29 @@ async function saveGameState() {
 }
 
 function endTurn(){
+  if(S.endDeclared){endGame();return;}
   const p=S.pl[S.cp];while(p.hand.length<6&&S.bag.length>0)p.hand.push(S.bag.pop());p.hand.sort((a,b)=>a-b);
   let rp=true;while(rp){rp=false;for(let i=p.hand.length-1;i>=0;i--)if(dead(p.hand[i])){p.hand.splice(i,1);if(S.bag.length>0){p.hand.push(S.bag.pop());rp=true;}}p.hand.sort((a,b)=>a-b);}
-  S.cp=(S.cp+1)%S.pl.length;S.phase='place';S.msg='Place a tile.';
-  const cp2=S.pl[S.cp];if(cp2.hand.length>0&&!cp2.hand.some(t=>!dead(t))){log(`${cpn()} has no playable tiles.`);endTurn();}
+  let hasNextPlayer=false;
+  for(let skipped=0;skipped<S.pl.length;skipped++){
+    S.cp=(S.cp+1)%S.pl.length;S.phase='place';S.msg='Place a tile.';
+    const next=S.pl[S.cp];
+    if(next.hand.some(t=>!dead(t))){hasNextPlayer=true;break;}
+    if(next.hand.length===0)log(`${next.name} has no tiles and is skipped.`);
+    else log(`${next.name} has no playable tiles and is skipped.`);
+  }
+  if(!hasNextPlayer){endGame();return;}
   
   // Save game state after turn ends
   if (S.isOnline) {
     saveGameState();
   }
+}
+function declareEnd(){
+  if(S.phase!=='buy'||!canEnd()||S.endDeclared)return;
+  S.endDeclared=true;
+  log(`${cpn()} declared the end of the game.`);
+  S.msg='Game end declared. Buy shares or pass to finish your turn.';
 }
 function endGame(){
   log('=== GAME ENDING ===');
@@ -1095,11 +1111,7 @@ const app=document.getElementById('app');
 let spc=3,sn=['','',''],sel=null,ba={},ms=0,mt=0,gameMode='local',gameCode=null,isHost=false;
 
 // API URL - use environment variable or default to localhost for development
-const API_URL = (window.location.hostname === 'localhost' || 
-                 window.location.hostname === '127.0.0.1' ||
-                 window.location.hostname.includes('localhost'))
-  ? 'http://localhost:3001'
-  : 'https://your-vps-domain.com'; // TODO: Replace with your VPS domain
+const API_URL = window.location.origin;
 
 console.log('🌐 API_URL:', API_URL, '(hostname:', window.location.hostname, ')');
 
@@ -1205,65 +1217,7 @@ function renderGamesIntoSection(gamesSection, games) {
 }
 
 window.loadMyGames = async function() {
-  // Try to get username from multiple sources
-  if (!window.currentUsername) {
-    // Try localStorage first
-    const savedUsername = localStorage.getItem('dynamic_username');
-    if (savedUsername) {
-      window.currentUsername = savedUsername;
-      window.isAuthenticated = true;
-    } else {
-      // Try to get from Dynamic client
-      try {
-        const { getWalletAccounts } = await import('./dynamic-auth.bundle.js');
-        const accounts = await getWalletAccounts();
-        if (accounts && accounts.length > 0) {
-          // Get user info from client
-          const user = window.dynamicClient?.user;
-          if (user?.email) {
-            window.currentUsername = user.email;
-            window.isAuthenticated = true;
-          } else if (user?.username) {
-            window.currentUsername = user.username;
-            window.isAuthenticated = true;
-          }
-        }
-      } catch (e) {
-        console.error('Failed to get username:', e);
-      }
-    }
-  }
-  
-  if (!window.currentUsername) {
-    console.log('⚠️ No currentUsername set, cannot load games');
-    return;
-  }
-  
-  console.log('🔍 Loading games for user:', window.currentUsername);
-  
-  try {
-    const url = `${API_URL}/api/players/${encodeURIComponent(window.currentUsername)}/games`;
-    console.log('📡 Fetching:', url);
-    const response = await fetch(url);
-    if (!response.ok) {
-      console.log('❌ Response not OK:', response.status);
-      return;
-    }
-    
-    const data = await response.json();
-    if (!data.success || !data.games || data.games.length === 0) {
-      return;
-    }
-    
-    const gamesSection = document.getElementById('my-games-section');
-    if (!gamesSection) {
-      return;
-    }
-    
-    renderGamesIntoSection(gamesSection, data.games);
-  } catch (error) {
-    console.error('Failed to load games:', error);
-  }
+  // Replaced by online-client.js once the authenticated multiplayer client loads.
 }
 
 window.resumeGame = async function(code) {
@@ -1271,10 +1225,7 @@ window.resumeGame = async function(code) {
 };
 
 function rSetup(){
-  // Check localStorage for saved username or Dynamic client user
-  const savedUsername = localStorage.getItem('dynamic_username');
-  const dynamicUser = window.client && window.client.user ? getUserInfoFromClient() : null;
-  const currentUser = savedUsername || dynamicUser || window.currentUsername;
+  const currentUser = window.currentUsername;
   const isAuthenticated = !!currentUser;
   
   // Update global currentUsername
@@ -1283,7 +1234,7 @@ function rSetup(){
   app.innerHTML=`<div class="setup"><div class="setup-box"><h1>Acquire</h1><p class="sub">A game of high finance and hotel chains</p><div class="divider"></div>
   <div class="auth-section">
     <h3>${isAuthenticated ? `Signed in as ${currentUser}` : 'Sign In for Online Multiplayer'}</h3>
-    <div id="dynamic-auth"></div>
+    <div id="auth-controls"><div style="font-size:12px;color:var(--text-mid);margin-top:8px;">Loading sign-in…</div></div>
     <div class="pwa-install" id="pwa-install">
       <button class="btn-install-pwa" onclick="installPWA()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1338,11 +1289,6 @@ function rSetup(){
   `:`<button class="btn btn-primary" style="width:100%;padding:10px;font-size:14px;" onclick="go()">Start Game</button>`}</div></div>`;
   checkPWAInstallable();
   
-  // Initialize Dynamic widget after DOM is ready
-  if (window.initDynamicWidget) {
-    window.initDynamicWidget();
-  }
-  
   // Auto-fill player 1 with authenticated user in online mode
   if(gameMode==='online' && isAuthenticated && sn[0]!==currentUser){
     sn[0]=currentUser;
@@ -1366,10 +1312,7 @@ window.setSPC=function(n){
 window.setGameMode=function(mode){
   if (gameMode === mode) return; // No change, avoid flash
   
-  // Check localStorage for saved username or Dynamic client user
-  const savedUsername = localStorage.getItem('dynamic_username');
-  const dynamicUser = window.client && window.client.user ? getUserInfoFromClient() : null;
-  const currentUser = savedUsername || dynamicUser || window.currentUsername;
+  const currentUser = window.currentUsername;
   
   if(mode==='online' && !currentUser){
     showModal('Sign In Required', 'Please sign in to play online multiplayer');
@@ -1393,93 +1336,13 @@ window.invitePlayer=function(idx){
     {label: 'Close', primary: false}
   ]);
 };
-function getUserInfoFromClient(){
-  if(!window.client || !window.client.user) return null;
-  const user = window.client.user;
-  if(user.email) return user.email;
-  if(user.username) return user.username;
-  if(user.verifiedCredentials && user.verifiedCredentials.length>0){
-    const cred = user.verifiedCredentials[0];
-    if(cred.email) return cred.email;
-    if(cred.phoneNumber) return cred.phoneNumber;
-  }
-  return null;
-};
+
 window.go=function(){const names=sn.map((n,i)=>n.trim()||`Player ${i+1}`);S=newGame(names);initC(S);S.msg=`${cpn()}, place a tile.`;sel=null;render();};
 
 window.createOnlineGame=async function(){
-  gameCode=generateGameCode();
-  isHost=true;
-  
-  // Show loading modal
-  const loadingModal = document.createElement('div');
-  loadingModal.className = 'modal-overlay';
-  loadingModal.innerHTML = `
-    <div class="modal" style="text-align:center;">
-      <div style="font-size:48px;margin-bottom:16px;">🎮</div>
-      <h2>Creating Game...</h2>
-      <p style="color:var(--text-mid);margin:16px 0;">Setting up your game room</p>
-      <div class="loading-spinner"></div>
-    </div>
-  `;
-  document.body.appendChild(loadingModal);
-  
-  // Get the selected number of players (from spc variable)
-  const maxPlayers = spc || 2; // Default to 2 if not set
-  
-  try {
-    const response = await fetch(`${API_URL}/api/games`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        code: gameCode,
-        host: window.currentUsername,
-        players: [window.currentUsername],
-        max_players: maxPlayers
-      })
-    });
-    
-    if (!response.ok) {
-      loadingModal.remove();
-      const errorData = await response.json();
-      showModal('Error', errorData.message || 'Failed to create game');
-      return;
-    }
-    
-    // Initialize blockchain if available
-    if (window.blockchainAPI) {
-      try {
-        await window.blockchainAPI.init();
-        // Join the game on-chain as first player
-        const playerId = await window.blockchainAPI.joinGame();
-        console.log(`✅ Joined on-chain game as player ${playerId}`);
-      } catch (error) {
-        console.log('Blockchain not available, playing off-chain:', error);
-      }
-    }
-    
-    // Remove loading modal
-    loadingModal.remove();
-    
-    // DON'T start the game yet - show lobby instead
-    showLobby(gameCode);
-    
-    // Request notification permission for online games
-    if (window.requestNotificationPermission) {
-      showNotificationPrompt(
-        async () => {
-          await requestNotificationPermission(window.currentUsername, gameCode);
-        },
-        () => {
-          console.log('User declined notifications');
-        }
-      );
-    }
-  } catch (error) {
-    console.error('Error creating game:', error);
-    showModal('Error', 'Failed to create game. Please try again.');
-  }
-};
+  showModal('Multiplayer Unavailable', 'The online multiplayer client is still loading. Please refresh the page.');
+}
+
 
 window.showJoinGame=async function(gameCode){
   // If code is provided (from resume), use it directly
@@ -1942,92 +1805,15 @@ window.showInviteModal=async function(code){
 };
 
 window.startGameWithCode=async function(code){
-  // Show loading modal
-  const loadingModal = document.createElement('div');
-  loadingModal.className = 'modal-overlay';
-  loadingModal.innerHTML = `
-    <div class="modal" style="text-align:center;">
-      <div style="font-size:48px;margin-bottom:16px;">🚀</div>
-      <h2>Starting Game...</h2>
-      <p style="color:var(--text-mid);margin:16px 0;">Initializing game board and blockchain</p>
-      <div class="loading-spinner"></div>
-    </div>
-  `;
-  document.body.appendChild(loadingModal);
-  
-  const codeToUse = code || gameCode;
-  console.log('🎮 Starting game with code:', codeToUse);
-  
-  // Clear lobby polling
-  if (window.lobbyPollInterval) {
-    clearInterval(window.lobbyPollInterval);
-    window.lobbyPollInterval = null;
-  }
-  
-  // Fetch current game state to get all joined players
-  try {
-    const response = await fetch(`${API_URL}/api/games/${codeToUse}`);
-    if (!response.ok) {
-      showModal('Error', 'Failed to load game');
-      return;
-    }
-    
-    const data = await response.json();
-    if (!data.success || !data.game) {
-      showModal('Error', 'Game not found');
-      return;
-    }
-    
-    const players = data.game.players;
-    if (players.length < 2) {
-      showModal('Not Enough Players', 'Wait for at least 2 players to join before starting.');
-      return;
-    }
-    
-    // Now start the game with actual players
-    S=newGame(players);
-    initC(S);
-    S.gameCode=codeToUse;
-    gameCode=codeToUse; // Also set global for other functions
-    S.isOnline=true;
-    S.msg=`${cpn()}, place a tile.`;
-    sel=null;
-    
-    // Initialize blockchain game with all players
-    if (window.blockchainAPI) {
-      try {
-        console.log('⛓️ Initializing blockchain game with players:', players);
-        
-        // Check if user has gas
-        const hasGas = await window.blockchainAPI.checkGas();
-        if (!hasGas) {
-          showModal('Need Gas', 'You need gas to play on-chain. Please fund your wallet or continue playing off-chain.');
-        }
-        
-        // Start the game on-chain (only host should do this)
-        if (window.currentUsername === players[0]) {
-          await window.blockchainAPI.startGame(players.length);
-          console.log('✅ Game started on-chain');
-        }
-      } catch (error) {
-        console.error('❌ Blockchain initialization failed:', error);
-        showModal('Blockchain Error', 'Failed to initialize on-chain game. Playing off-chain only.');
-      }
-    }
-    
-    // Save initial game state
-    await saveGameState();
-    
-    // Remove loading modal
-    loadingModal.remove();
-    
-    render();
-  } catch (error) {
-    console.error('Error starting game:', error);
-    loadingModal.remove();
-    showModal('Error', 'Failed to start game: ' + error.message);
-  }
+  showModal('Multiplayer Unavailable', 'The online multiplayer client is still loading. Please refresh the page.');
+}
+
+
+window.selTile=function(idx){
+  sel=idx;
+  window.clickC(idx);
 };
+
 window.clickC=async function(idx){
   if(S.phase!=='place')return;
   const p=S.pl[S.cp];
@@ -2048,31 +1834,7 @@ window.clickC=async function(idx){
       return;
     }
     
-    // Try blockchain if available
-    if(window.blockchainAPI) {
-      try {
-        const isMyTurn = await window.blockchainAPI.isMyTurn();
-        console.log('⛓️ Blockchain turn check:', isMyTurn);
-        if(!isMyTurn) {
-          console.warn('⚠️ Blockchain says not your turn, but local state says it is. Using local state.');
-          // Don't block - blockchain might be out of sync
-          // showModal('Not Your Turn', 'Wait for other players to move.');
-          // return;
-        }
-        
-        // Calculate x, y from tile index
-        const x = idx % 12;
-        const y = Math.floor(idx / 12);
-        const tileIndex = p.hand.indexOf(idx);
-        
-        // Place tile on blockchain with FHE encryption
-        await window.blockchainAPI.placeTile(tileIndex, x, y);
-        console.log(`✅ Tile placed on-chain at (${x}, ${y})`);
-      } catch (error) {
-        console.warn('Blockchain not available:', error);
-        // Continue with local game if blockchain fails
-      }
-    }
+    return;
   }
   
   place(idx);
@@ -2118,17 +1880,13 @@ function startGameStatePolling() {
 function render(){
   if(!S){rSetup();return;}if(S.phase==='over'){rOver();return;}
   
-  // Start polling for online games
-  if (S.isOnline && !window.gameStatePollInterval) {
-    startGameStatePolling();
-  }
-  
   const p=S.pl[S.cp];
-  app.innerHTML=`<header><div class="logo" onclick="newGameClick()" style="cursor:pointer;">Acquire</div><div class="header-right"><span class="tiles-remaining">${S.bag.length} tiles remaining</span>${canEnd()&&S.phase==='buy'?'<button class="btn-end" onclick="doEnd()">End Game</button>':''}<button onclick="rules()">Rules</button></div></header>
+  const showHand=!S.isOnline||S.viewerSeat===S.cp;
+  app.innerHTML=`<header><div class="logo" onclick="newGameClick()" style="cursor:pointer;">Acquire</div><div class="header-right"><span class="tiles-remaining">${S.bag.length} tiles remaining</span>${canEnd()&&S.phase==='buy'&&showHand&&!S.endDeclared?'<button class="btn-end" onclick="doEnd()">End Game</button>':''}<button onclick="rules()">Rules</button></div></header>
 <div class="status-bar"><div class="turn">${cpn()}</div><div class="message">${S.msg}</div><div class="phase-tag">${S.phase==='place'?'Place Tile':S.phase==='buy'?'Buy Stock':S.phase}</div></div>
 <div class="game-layout"><div class="main-col"><div class="board-area"><div class="board-frame"><div class="board">${rBoard()}</div></div></div>
-<div class="hand-bar"><div class="hand-tiles"><span class="hand-label">Hand</span>${p.hand.map(t=>{const d=dead(t),s2=sel===t;return`<button class="tile-btn ${s2?'selected':''} ${d?'dead':''}" onclick="${d?'':'selTile('+t+')'}">${tl(t)}</button>`;}).join('')}</div>
-<div class="hand-actions">${S.phase==='place'?'<span class="hint-text">Select a tile to place</span>':''}${S.phase==='buy'&&!S._bm?`<button class="btn btn-primary" onclick="openBuy()">Buy Shares</button><button class="btn" onclick="skipBuy()">Pass</button>`:''}</div></div></div>
+<div class="hand-bar"><div class="hand-tiles"><span class="hand-label">Hand</span>${showHand?p.hand.map(t=>{const d=dead(t),s2=sel===t;return`<button class="tile-btn ${s2?'selected':''} ${d?'dead':''}" onclick="${d?'':'selTile('+t+')'}">${tl(t)}</button>`;}).join(''):'<span class="hint-text">Waiting for '+p.name+'</span>'}</div>
+<div class="hand-actions">${S.phase==='place'?'<span class="hint-text">Select a tile to place</span>':''}${S.phase==='buy'&&!S._bm&&showHand?`<button class="btn btn-primary" onclick="openBuy()">Buy Shares</button><button class="btn" onclick="skipBuy()">Pass</button>`:''}</div></div></div>
 <div class="sidebar"><div class="sb-section"><div class="sb-title">Stock Market</div>${rStocks()}</div>
 <div class="sb-section"><div class="sb-title">Players</div>${S.pl.map((p2,i)=>rPlr(p2,i)).join('')}</div>
 <div class="sb-section" style="border-bottom:none;padding-bottom:4px;"><div class="sb-title">Log</div></div>
@@ -2197,8 +1955,8 @@ function rPlr(p,i){
 }
 
 function rModal(){
-  if(S.phase==='found'){const av=avC();return`<div class="modal-overlay"><div class="modal"><h2>Found a Chain</h2><p>Your tile connected adjacent tiles. Choose a hotel chain to establish.</p><p style="font-size:12px;color:var(--text-light);">Budget chains are cheaper to buy but pay less in mergers. Premium chains cost more but pay big bonuses.</p><div class="chain-grid">${av.map(c=>`<div class="chain-opt" onclick="pickC('${c}')"><div class="sw" style="background:var(--${c})">${CLetter[c]}</div><div><div>${CL[c]}</div><div style="font-size:10px;font-weight:500;color:var(--text-light)">${CTierLabel[CT[c]]}</div></div><span class="cprice">$${PT[CT[c]][0]}</span></div>`).join('')}</div></div></div>`;}
-  if(S.phase==='mergeWin'){const tw=S.pm.tw;const sizes=tw.map(c=>cs(c))[0];return`<div class="modal-overlay"><div class="modal"><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:8px;"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Merger: Tied Chains</h2><p style="margin-bottom:12px;">Multiple chains are tied at <strong>${sizes} tiles</strong>. The current player must choose which chain survives the merger.</p><p style="font-size:12px;color:var(--text-mid);margin-bottom:16px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Tip: Choose the chain you own the most shares in, or the one with the highest tier for better future prices.</p><div class="chain-grid">${tw.map(c=>{const tier=CTierLabel[CT[c]];const cp=S.pl[S.cp];const owned=cp.stocks[c];return`<div class="chain-opt" onclick="pickW('${c}')"><div class="sw" style="background:var(--${c})">${CLetter[c]}</div><div style="flex:1;"><div>${CL[c]}</div><div style="font-size:10px;font-weight:500;color:var(--text-light);">${tier}</div></div><div style="text-align:right;font-size:11px;"><div style="font-weight:600;color:var(--text);">${cs(c)} tiles</div><div style="color:var(--text-mid);">You own: ${owned}</div></div></div>`;}).join('')}</div></div></div>`;}
+  if(S.phase==='found'){if(S.isOnline&&S.viewerSeat!==S.cp)return`<div class="modal-overlay"><div class="modal"><h2>Found a Chain</h2><p>Waiting for ${S.pl[S.cp].name} to choose a chain.</p></div></div>`;const av=avC();return`<div class="modal-overlay"><div class="modal"><h2>Found a Chain</h2><p>Your tile connected adjacent tiles. Choose a hotel chain to establish.</p><p style="font-size:12px;color:var(--text-light);">Budget chains are cheaper to buy but pay less in mergers. Premium chains cost more but pay big bonuses.</p><div class="chain-grid">${av.map(c=>`<div class="chain-opt" onclick="pickC('${c}')"><div class="sw" style="background:var(--${c})">${CLetter[c]}</div><div><div>${CL[c]}</div><div style="font-size:10px;font-weight:500;color:var(--text-light)">${CTierLabel[CT[c]]}</div></div><span class="cprice">$${PT[CT[c]][0]}</span></div>`).join('')}</div></div></div>`;}
+  if(S.phase==='mergeWin'){if(S.isOnline&&S.viewerSeat!==S.cp)return`<div class="modal-overlay"><div class="modal"><h2>Merger</h2><p>Waiting for ${S.pl[S.cp].name} to choose the surviving chain.</p></div></div>`;const tw=S.pm.tw;const sizes=tw.map(c=>cs(c))[0];return`<div class="modal-overlay"><div class="modal"><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:8px;"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Merger: Tied Chains</h2><p style="margin-bottom:12px;">Multiple chains are tied at <strong>${sizes} tiles</strong>. The current player must choose which chain survives the merger.</p><p style="font-size:12px;color:var(--text-mid);margin-bottom:16px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Tip: Choose the chain you own the most shares in, or the one with the highest tier for better future prices.</p><div class="chain-grid">${tw.map(c=>{const tier=CTierLabel[CT[c]];const cp=S.pl[S.cp];const owned=cp.stocks[c];return`<div class="chain-opt" onclick="pickW('${c}')"><div class="sw" style="background:var(--${c})">${CLetter[c]}</div><div style="flex:1;"><div>${CL[c]}</div><div style="font-size:10px;font-weight:500;color:var(--text-light);">${tier}</div></div><div style="text-align:right;font-size:11px;"><div style="font-weight:600;color:var(--text);">${cs(c)} tiles</div><div style="color:var(--text-mid);">You own: ${owned}</div></div></div>`;}).join('')}</div></div></div>`;}
   if(S.phase==='dispose')return rDisp();
   if(S._bm){return rBuy();}
   return'';
@@ -2212,6 +1970,7 @@ function rBuy(){
 
 function rDisp(){
   const m=S.pm,dc=m.df[m.cd],p=S.pl[m.cd2],sh=p.stocks[dc],s=cs(dc),pr=sp(dc,s),wa=S.sb[m.w],mxt=Math.min(Math.floor(sh/2),wa);
+  if(S.isOnline&&S.viewerSeat!==m.cd2)return`<div class="modal-overlay"><div class="modal"><h2>Merger: Dispose Shares</h2><p>Waiting for <strong>${p.name}</strong> to dispose of ${CL[dc]} shares.</p></div></div>`;
   const surv=CL[m.w],def=CL[dc];
   const sellVal=ms*pr,tradeGain=mt,holding=Math.max(0,sh-ms-mt*2),holdVal=holding*pr;
   const totalCash=sellVal;
@@ -2298,7 +2057,7 @@ window.quickDisp=function(action){
   render();
 };
 window.confDisp=function(){subDisp(ms,mt);ms=0;mt=0;render();};
-window.doEnd=function(){endGame();render();};
+window.doEnd=function(){declareEnd();render();};
 window.newGameClick=function(){
   console.log('🔄 newGameClick called - clearing gameCode');
   S=null;
@@ -2334,7 +2093,7 @@ window.viewLog=function(){
 
 window.rules=function(){
   const o=document.createElement('div');o.className='modal-overlay';o.onclick=e=>{if(e.target===o)o.remove();};
-  o.innerHTML=`<div class="modal" style="max-width:520px;max-height:80vh;overflow-y:auto;" onclick="event.stopPropagation()"><h2>How to Play</h2><p><strong>Objective:</strong> Finish with the most money.</p><p><strong>Each turn:</strong> (1) Place a tile. (2) Buy up to 3 shares. (3) Draw a replacement tile.</p><p><strong>Founding:</strong> When your tile connects two or more independent tiles, you establish a new hotel chain and receive one free share.</p><p><strong>Mergers:</strong> When a tile bridges two chains, the larger absorbs the smaller. Majority and minority shareholders of the defunct chain receive bonuses. You may sell shares, trade them 2-for-1 into the surviving chain, or hold.</p><p><strong>Safe chains:</strong> A chain with 11 or more tiles cannot be acquired.</p><p><strong>Game end:</strong> Any player may end the game when all active chains are safe or any chain has 41+ tiles. All shares are liquidated at current prices.</p><p><strong>Pricing:</strong> Shares cost more as chains grow. Tower and Luxor are the cheapest tier; American, Worldwide, and Festival are mid-tier; Imperial and Continental are premium.</p><div class="modal-actions"><button class="btn btn-primary" onclick="this.closest('.modal-overlay').remove()">Close</button></div></div>`;
+  o.innerHTML=`<div class="modal" style="max-width:520px;max-height:80vh;overflow-y:auto;" onclick="event.stopPropagation()"><h2>How to Play</h2><p><strong>Objective:</strong> Finish with the most money.</p><p><strong>Each turn:</strong> (1) Place a tile. (2) Buy up to 3 shares. (3) Draw a replacement tile.</p><p><strong>Founding:</strong> When your tile connects two or more independent tiles, you establish a new hotel chain and receive one free share.</p><p><strong>Mergers:</strong> When a tile bridges two chains, the larger absorbs the smaller. Majority and minority shareholders of the defunct chain receive bonuses. You may sell shares, trade them 2-for-1 into the surviving chain, or hold.</p><p><strong>Safe chains:</strong> A chain with 11 or more tiles cannot be acquired.</p><p><strong>Game end:</strong> During their turn, a player may declare the end when all active chains are safe or any chain has 41+ tiles. That player finishes the turn, then all shares are liquidated at current prices.</p><p><strong>Pricing:</strong> Shares cost more as chains grow. Tower and Luxor are the cheapest tier; American, Worldwide, and Festival are mid-tier; Imperial and Continental are premium.</p><div class="modal-actions"><button class="btn btn-primary" onclick="this.closest('.modal-overlay').remove()">Close</button></div></div>`;
   document.body.appendChild(o);
 };
 
@@ -2384,23 +2143,10 @@ window.installPWA = async function() {
   checkPWAInstallable();
 };
 
-// Set auth state immediately from localStorage before anything else loads
-(function() {
-  const savedUsername = localStorage.getItem('dynamic_username');
-  if (savedUsername) {
-    window.currentUsername = savedUsername;
-    window.isAuthenticated = true;
-    console.log('✅ Auth restored from localStorage:', savedUsername);
-  }
-})();
-
 rSetup();
 </script>
 <script src="./notifications.js"></script>
-<script src="./blockchain.js"></script>
-<script src="./faucet.js"></script>
-<script src="./dynamic-auth.bundle.js?v=1777503000"></script>
-<script src="./app.js"></script>
+<script src="./online-client.js"></script>
 </body>
 </html>
 <!-- Cache bust: 1776452447 -->

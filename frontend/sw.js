@@ -1,10 +1,13 @@
-const CACHE_NAME = 'acquire-v2';
+const CACHE_NAME = 'acquire-v3';
 const urlsToCache = [
-  '/',
   '/index.html',
   '/manifest.json',
-  '/app.js',
-  '/styles.css'
+  '/vendor/supabase.js',
+  '/vendor/591.supabase.js',
+  '/acquire-engine.js',
+  '/supabase-auth.js',
+  '/online-client.js',
+  '/notifications.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -145,17 +148,6 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-self.addEventListener('pushsubscriptionchange', (event) => {
-  console.log('Push subscription changed');
-  event.waitUntil(
-    self.registration.pushManager.subscribe(event.oldSubscription.options)
-      .then((subscription) => {
-        console.log('Resubscribed:', subscription);
-        return fetch('/api/subscribe', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(subscription)
-        });
-      })
-  );
+self.addEventListener('pushsubscriptionchange', () => {
+  console.log('Push subscription changed; open the app to refresh it.');
 });

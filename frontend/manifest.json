@@ -1,7 +1,7 @@
 {
-  "name": "Acquire - Blockchain Board Game",
+  "name": "Acquire Online",
   "short_name": "Acquire",
-  "description": "Play Acquire board game on the blockchain with FHE privacy",
+  "description": "Play Acquire online with friends",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f0e8",
