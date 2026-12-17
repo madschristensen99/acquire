@@ -63,13 +63,13 @@ PORT=3001
 
 The service role key must remain server-side only. Never commit `.env`.
 
-Optional push notifications:
+Push notifications work automatically in local development: the server generates `.vapid-keys.json` on first boot and reuses it on later restarts. That file is private and gitignored.
+
+For production, copy the generated keys into your host's environment variables as `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, and set `VAPID_EMAIL`. You can also generate a fresh pair with:
 
 ```bash
 npm run generate-vapid
 ```
-
-Copy the generated keys into `.env` and set `VAPID_EMAIL`.
 
 ### 3. Run
 

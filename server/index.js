@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
@@ -20,13 +21,43 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false }
 });
 
-if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
-  webpush.setVapidDetails(
-    process.env.VAPID_EMAIL || 'mailto:admin@example.com',
-    process.env.VAPID_PUBLIC_KEY,
-    process.env.VAPID_PRIVATE_KEY
-  );
+function loadVapidKeys() {
+  if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+    return {
+      publicKey: process.env.VAPID_PUBLIC_KEY,
+      privateKey: process.env.VAPID_PRIVATE_KEY,
+      source: 'environment'
+    };
+  }
+
+  const keyPath = path.join(__dirname, '..', '.vapid-keys.json');
+  try {
+    const saved = JSON.parse(fs.readFileSync(keyPath, 'utf8'));
+    if (saved.publicKey && saved.privateKey) return { ...saved, source: 'file' };
+  } catch (error) {
+    // Missing or unreadable keys are generated below.
+  }
+
+  const generated = webpush.generateVAPIDKeys();
+  try {
+    fs.writeFileSync(keyPath, JSON.stringify({
+      publicKey: generated.publicKey,
+      privateKey: generated.privateKey
+    }, null, 2), { mode: 0o600 });
+    return { ...generated, source: 'generated' };
+  } catch (error) {
+    console.warn('Could not persist .vapid-keys.json; push subscriptions will break when the server restarts.');
+    return { ...generated, source: 'ephemeral' };
+  }
 }
+
+const vapidKeys = loadVapidKeys();
+webpush.setVapidDetails(
+  process.env.VAPID_EMAIL || 'mailto:admin@example.com',
+  vapidKeys.publicKey,
+  vapidKeys.privateKey
+);
+if (vapidKeys.source === 'generated') console.log('Generated persistent development Web Push keys in .vapid-keys.json');
 
 const app = express();
 app.use(cors());
@@ -159,7 +190,7 @@ async function requireGameMembership(req, res, next) {
 }
 
 async function sendTurnNotification(state, gameCode) {
-  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY || !state || state.phase === 'over') return;
+  if (!vapidKeys.publicKey || !vapidKeys.privateKey || !state || state.phase === 'over') return;
 
   let targetSeat = state.cp;
   if (state.phase === 'dispose' && state.pm) targetSeat = state.pm.cd2;
@@ -191,7 +222,7 @@ app.get('/api/public-config', (req, res) => {
   res.json({
     supabaseUrl: SUPABASE_URL,
     supabaseAnonKey: process.env.SUPABASE_ANON_KEY || null,
-    vapidPublicKey: process.env.VAPID_PUBLIC_KEY || null
+    vapidPublicKey: vapidKeys.publicKey || null
   });
 });
 
