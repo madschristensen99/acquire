@@ -139,6 +139,19 @@ create policy push_subscriptions_owner_delete
   on public.push_subscriptions for delete to authenticated
   using (user_id = auth.uid());
 
+-- API role privileges. RLS still restricts authenticated access; service_role is backend-only.
+grant usage on schema public to authenticated, service_role;
+grant select on table public.profiles to authenticated;
+grant select on table public.games to authenticated;
+grant select on table public.game_players to authenticated;
+grant select, insert, update, delete on table public.push_subscriptions to authenticated;
+grant select, insert, update, delete on table public.profiles to service_role;
+grant select, insert, update, delete on table public.games to service_role;
+grant select, insert, update, delete on table public.game_players to service_role;
+grant select, insert, update, delete on table public.game_states to service_role;
+grant select, insert, update, delete on table public.game_moves to service_role;
+grant select, insert, update, delete on table public.push_subscriptions to service_role;
+
 -- Realtime notifications are metadata-only. The client reacts by fetching its filtered view from the API.
 do $$
 begin
