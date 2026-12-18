@@ -139,19 +139,17 @@ self.addEventListener('notificationclick', (event) => {
 
   const urlToOpen = event.notification.data?.url || '/';
 
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true })
-      .then((clientList) => {
-        for (let client of clientList) {
-          if (client.url === urlToOpen && 'focus' in client) {
-            return client.focus();
-          }
-        }
-        if (clients.openWindow) {
-          return clients.openWindow(urlToOpen);
-        }
-      })
-  );
+  event.waitUntil((async () => {
+    const joinMatch = urlToOpen.match(/[?&]join=([A-Za-z0-9]+)/);
+    const clientList = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (clientList.length) {
+      const client = clientList[0];
+      // Tell the already-open app which game to open - no reload needed.
+      if (joinMatch) client.postMessage({ type: 'join-game', code: joinMatch[1].toUpperCase() });
+      return client.focus();
+    }
+    if (clients.openWindow) return clients.openWindow(urlToOpen);
+  })());
 });
 
 self.addEventListener('pushsubscriptionchange', () => {

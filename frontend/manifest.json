@@ -4,9 +4,8 @@
   "description": "Play Acquire online with friends",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f0e8",
-  "theme_color": "#3b3028",
-  "orientation": "portrait-primary",
+  "background_color": "#f4efe3",
+  "theme_color": "#193424",
   "icons": [
     {
       "src": "./icons/icon-72x72.png",

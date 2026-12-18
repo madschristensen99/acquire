@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Play Acquire online with friends">
-<meta name="theme-color" content="#3b3028">
+<meta name="theme-color" content="#193424">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,34 +20,58 @@
 <script src="./supabase-auth.js"></script>
 <style>
 :root {
-  --bg: #f5f0e8;
-  --bg-board: #e8dfd0;
-  --bg-card: #faf8f4;
-  --bg-header: #3c3530;
-  --border: #d4c9b8;
-  --border-dark: #b8a994;
-  --text: #3c3530;
-  --text-mid: #6b5e52;
-  --text-light: #9a8b7a;
-  --text-inv: #f5f0e8;
-  --red: #c0392b;
-  --green-dark: #1a5e3a;
+  --bg: #f4efe3;
+  --bg-board: #e6dec9;
+  --bg-card: #fbf8ef;
+  --bg-header: #193424;
+  --brand: #3d5a45;
+  --brand-deep: #193424;
+  --info: #27699e;
+  --gold: #d4b55d;
+  --gold-dark: #745d1d;
+  --gold-bg: #f4ead0;
+  --success: #1c674c;
+  --warning: #8a5a12;
+  --danger: #a33a2c;
+  --border: #d4cab2;
+  --border-dark: #a99e82;
+  --text: #1f342a;
+  --text-mid: #465e51;
+  --text-light: #566557;
+  --text-inv: #f7f1df;
+  --chain-ink: #101828;
+  --luxor-accent: #b91531;
+  --tower-accent: #806515;
+  --american-accent: #155f9f;
+  --festival-accent: #1c671c;
+  --worldwide-accent: #71386f;
+  --continental-accent: #06747a;
+  --imperial-accent: #b7136d;
+  --red: var(--danger);
+  --green-dark: var(--success);
 
   /* Chains — authentic Acquire board game colors */
   --luxor: #dc143c;
   --luxor-bg: #fce4e4;
+  --luxor-text: #ffffff;
   --tower: #ffd700;
   --tower-bg: #fffacd;
-  --american: #1e90ff;
+  --tower-text: var(--chain-ink);
+  --american: #1674cc;
   --american-bg: #e6f2ff;
-  --festival: #228b22;
+  --american-text: #ffffff;
+  --festival: #218521;
   --festival-bg: #e8f5e9;
+  --festival-text: #ffffff;
   --worldwide: #8b4789;
   --worldwide-bg: #f3e5f5;
+  --worldwide-text: #ffffff;
   --continental: #00ced1;
   --continental-bg: #e0f7fa;
-  --imperial: #ff1493;
+  --continental-text: var(--chain-ink);
+  --imperial: #dd1281;
   --imperial-bg: #ffe4f1;
+  --imperial-text: #ffffff;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -61,14 +85,14 @@ body {
 
 /* ── HEADER ── */
 header {
-  background: #3b3028;
+  background: linear-gradient(180deg, #1f402d 0%, var(--brand-deep) 100%);
   color: var(--text-inv);
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
   height: 48px;
-  border-bottom: 3px solid #2a2420;
+  border-bottom: 3px solid #10251a;
 }
 .logo {
   font-family: 'Libre Baskerville', serif;
@@ -84,13 +108,13 @@ header {
   font-size: 13px;
 }
 .header-right .tiles-remaining {
-  color: #b8a994;
+  color: #b9c9ba;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 12px;
 }
 .header-right button {
   background: transparent;
-  border: 1px solid #6b5e52;
+  border: 1px solid rgba(247,241,223,0.38);
   color: var(--text-inv);
   padding: 4px 12px;
   border-radius: 5px;
@@ -102,7 +126,7 @@ header {
 }
 .header-right button:hover {
   background: rgba(255,255,255,0.1);
-  border-color: #9a8b7a;
+  border-color: var(--gold);
 }
 
 /* ── STATUS BAR ── */
@@ -117,7 +141,7 @@ header {
 }
 .status-bar .turn {
   font-weight: 700;
-  color: var(--american);
+  color: var(--info);
 }
 .status-bar .message {
   color: var(--text-mid);
@@ -142,7 +166,7 @@ header {
 /* ── LAYOUT ── */
 .game-layout {
   display: grid;
-  grid-template-columns: 1fr 290px;
+  grid-template-columns: minmax(0, 1fr) clamp(290px, 24vw, 340px);
   height: calc(100vh - 48px - 37px);
 }
 
@@ -178,7 +202,7 @@ header {
 }
 .cell {
   aspect-ratio: 1;
-  background: #ede6d8;
+  background: #ece4d2;
   border: 1px solid var(--border);
   border-radius: 3px;
   display: flex;
@@ -193,32 +217,32 @@ header {
   user-select: none;
 }
 .cell.placed {
-  background: #c9bfae;
-  border-color: #b3a795;
+  background: #c7bda7;
+  border-color: #aa9f88;
   color: var(--text-mid);
 }
 .cell.playable {
   background: #fff8e8;
-  border: 2px solid var(--bg-header);
+  border: 2px solid var(--brand-deep);
   color: var(--text);
   cursor: pointer;
   font-weight: 600;
-  box-shadow: 0 0 0 1px rgba(60, 53, 48, 0.2);
+  box-shadow: 0 0 0 1px rgba(25, 52, 36, 0.22), 0 0 0 3px rgba(212,181,93,0.16);
 }
 .cell.playable:hover {
-  background: var(--bg-header);
-  color: white;
-  transform: scale(1.08);
-  box-shadow: 0 2px 8px rgba(60, 53, 48, 0.3);
+  background: var(--brand-deep);
+  color: var(--text-inv);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(25, 52, 36, 0.28);
 }
-.cell.chain-tower { background: var(--tower); border-color: var(--tower); color: #fff; font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
-.cell.chain-luxor { background: var(--luxor); border-color: var(--luxor); color: #fff; font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
-.cell.chain-american { background: var(--american); border-color: var(--american); color: #fff; font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
-.cell.chain-worldwide { background: var(--worldwide); border-color: var(--worldwide); color: #fff; font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
-.cell.chain-festival { background: var(--festival); border-color: var(--festival); color: #fff; font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
-.cell.chain-imperial { background: var(--imperial); border-color: var(--imperial); color: #fff; font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
-.cell.chain-continental { background: var(--continental); border-color: var(--continental); color: #fff; font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
-.cell.chain-center { font-size: 20px; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+.cell.chain-tower { background: var(--tower); border-color: var(--tower); color: var(--tower-text); font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
+.cell.chain-luxor { background: var(--luxor); border-color: var(--luxor); color: var(--luxor-text); font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
+.cell.chain-american { background: var(--american); border-color: var(--american); color: var(--american-text); font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
+.cell.chain-worldwide { background: var(--worldwide); border-color: var(--worldwide); color: var(--worldwide-text); font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
+.cell.chain-festival { background: var(--festival); border-color: var(--festival); color: var(--festival-text); font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
+.cell.chain-imperial { background: var(--imperial); border-color: var(--imperial); color: var(--imperial-text); font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
+.cell.chain-continental { background: var(--continental); border-color: var(--continental); color: var(--continental-text); font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
+.cell.chain-center { font-size: 20px; font-weight: 700; }
 
 /* Ownership indicators removed from board - check stock table for ownership info */
 
@@ -256,6 +280,7 @@ header {
   color: var(--text);
   cursor: pointer;
   transition: all 0.12s;
+  min-height: 34px;
 }
 .tile-btn:hover {
   background: #fff;
@@ -295,14 +320,14 @@ header {
   color: var(--text-inv);
   border-color: var(--bg-header);
 }
-.btn-primary:hover { background: #2a2420; }
+.btn-primary:hover { background: #10281d; }
 .btn:disabled { opacity: 0.3; cursor: not-allowed; }
 .btn-end {
-  background: var(--red);
-  color: white;
-  border-color: var(--red);
+  background: var(--gold-dark);
+  color: var(--text-inv);
+  border-color: var(--gold-dark);
 }
-.btn-end:hover { background: #a93226; }
+.btn-end:hover { background: #5f4b17; }
 .hint-text {
   font-size: 12px;
   color: var(--text-light);
@@ -346,7 +371,7 @@ header {
   display: inline-flex; align-items: center; justify-content: center;
   width: 18px; height: 18px; margin-right: 6px;
   border-radius: 3px; font-size: 10px; font-weight: 700;
-  color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  color: white;
 }
 .chain-swatch.owned-light {
   box-shadow: 0 0 4px currentColor;
@@ -362,8 +387,9 @@ header {
 .stock-num { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; }
 .stock-price { color: var(--green-dark); }
 .safe-tag {
-  font-size: 9px; font-weight: 700; color: var(--imperial);
-  border: 1px solid var(--imperial); padding: 0 3px;
+  font-size: 9px; font-weight: 700; color: var(--gold-dark);
+  background: var(--gold-bg);
+  border: 1px solid var(--gold-dark); padding: 0 3px;
   border-radius: 3px;
   margin-left: 4px; letter-spacing: 0.5px;
 }
@@ -373,8 +399,8 @@ header {
   display: inline-block;
 }
 .tier-0 { color: var(--text-light); border: 1px solid var(--border); }
-.tier-1 { color: var(--american); border: 1px solid var(--american); }
-.tier-2 { color: var(--continental); border: 1px solid var(--continental); }
+.tier-1 { color: var(--info); border: 1px solid var(--info); }
+.tier-2 { color: var(--gold-dark); border: 1px solid var(--gold-dark); }
 
 /* Player cards */
 .plr-card {
@@ -423,7 +449,7 @@ header {
 /* ── MODALS ── */
 .modal-overlay {
   position: fixed; inset: 0;
-  background: rgba(60,53,48,0.4);
+  background: rgba(15,38,28,0.52);
   display: flex; align-items: center; justify-content: center;
   z-index: 100;
 }
@@ -492,7 +518,7 @@ header {
 .buy-price { font-size: 11px; color: var(--text-light); font-family: 'IBM Plex Mono', monospace; margin-left: 6px; }
 .buy-ctrl { display: flex; align-items: center; gap: 4px; }
 .buy-ctrl button {
-  width: 26px; height: 26px; border: 1px solid var(--border-dark);
+  width: 32px; height: 32px; border: 1px solid var(--border-dark);
   border-radius: 4px;
   background: var(--bg); color: var(--text); cursor: pointer;
   font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center;
@@ -558,7 +584,7 @@ header {
   font-size: 14px; min-width: 32px; text-align: center;
 }
 .disp-summary {
-  background: var(--imperial-bg); border: 2px solid var(--imperial);
+  background: var(--gold-bg); border: 2px solid var(--gold-dark);
   border-radius: 8px; padding: 14px; margin-top: 16px;
 }
 .disp-summary-row {
@@ -568,17 +594,17 @@ header {
 .disp-summary-label { font-weight: 500; color: var(--text-mid); }
 .disp-summary-value { font-weight: 700; color: var(--text); font-family: 'IBM Plex Mono', monospace; }
 .disp-summary-total {
-  border-top: 2px solid var(--imperial); margin-top: 8px; padding-top: 8px;
+  border-top: 2px solid var(--gold-dark); margin-top: 8px; padding-top: 8px;
   font-size: 15px; font-weight: 700;
 }
 
 /* ── SETUP ── */
 .setup {
   display: flex; flex-direction: column; align-items: center;
-  justify-content: center; min-height: 100vh; padding: 40px 20px;
+  min-height: 100vh; padding: 40px 20px;
 }
 .setup-box {
-  text-align: center; max-width: 380px;
+  text-align: center; max-width: 380px; margin: auto;
 }
 .setup-box h1 {
   font-family: 'Libre Baskerville', serif;
@@ -670,12 +696,13 @@ header {
   margin-bottom: 32px; font-weight: 500;
 }
 .winner-banner {
-  background: linear-gradient(135deg, var(--imperial) 0%, var(--continental) 100%);
+  background: radial-gradient(circle at 72% 18%, rgba(212,181,93,0.34) 0%, rgba(212,181,93,0) 36%), linear-gradient(135deg, #10281d 0%, var(--brand-deep) 58%, #234f3c 100%);
+  border: 1px solid rgba(212,181,93,0.55);
   border-radius: 12px; padding: 24px; text-align: center;
   margin-bottom: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 }
 .winner-trophy {
-  font-size: 48px; margin-bottom: 8px;
+  font-size: 48px; margin-bottom: 8px; color: var(--gold);
 }
 .winner-name {
   font-size: 24px; font-weight: 700; color: white;
@@ -702,13 +729,13 @@ header {
 }
 .st-row:hover { background: var(--bg); margin: 0 -8px; padding: 12px 8px; border-radius: 6px; }
 .st-row:last-child { border-bottom: none; }
-.st-row.first { background: var(--imperial-bg); margin: 0 -8px; padding: 12px 8px; border-radius: 6px; }
+.st-row.first { background: var(--gold-bg); margin: 0 -8px; padding: 12px 8px; border-radius: 6px; }
 .st-rank {
   width: 40px; font-size: 18px; font-weight: 700;
   color: var(--text-light); font-family: 'IBM Plex Mono', monospace;
   text-align: center;
 }
-.st-row.first .st-rank { color: var(--imperial); font-size: 20px; }
+.st-row.first .st-rank { color: var(--gold-dark); font-size: 20px; }
 .st-info { flex: 1; }
 .st-name { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
 .st-details {
@@ -744,12 +771,12 @@ header {
   font-family: 'Source Sans 3', sans-serif;
 }
 .btn-new-game {
-  background: var(--imperial); color: white; border: none;
-  box-shadow: 0 2px 8px rgba(212, 160, 23, 0.3);
+  background: var(--brand-deep); color: var(--text-inv); border: none;
+  box-shadow: 0 2px 8px rgba(25, 52, 36, 0.24);
 }
 .btn-new-game:hover {
-  background: var(--continental); transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(212, 160, 23, 0.4);
+  background: var(--info); transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(39, 105, 158, 0.28);
 }
 .btn-share {
   background: var(--bg-card); color: var(--text);
@@ -777,7 +804,7 @@ header {
 }
 .game-item.your-turn {
   background: #fafaf8;
-  border-color: #2d7a4f;
+  border-color: var(--success);
 }
 .game-item.your-turn:hover {
   background: #f5f3ef;
@@ -818,6 +845,25 @@ header {
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: var(--border-dark); }
 
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible,
+.cell.playable:focus-visible,
+.chain-opt:focus-visible,
+.logo:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* ── MOBILE ── */
 @media (max-width: 860px) {
   .game-layout {
@@ -849,7 +895,7 @@ header {
     gap: 8px;
   }
   .hand-tiles { flex-wrap: wrap; }
-  .tile-btn { padding: 5px 8px; font-size: 11px; }
+  .tile-btn { padding: 7px 10px; font-size: 11px; min-height: 38px; }
   .modal { min-width: 0; width: calc(100vw - 32px); max-width: 420px; max-height: 85vh; padding: 18px; }
   .modal h2 { font-size: 16px; }
   .chain-grid { grid-template-columns: 1fr; }
@@ -871,7 +917,7 @@ header {
   .logo { font-size: 14px; }
   .status-bar .message { font-size: 12px; padding: 0 8px; }
   .hand-label { display: none; }
-  .tile-btn { padding: 4px 7px; font-size: 10px; }
+  .tile-btn { padding: 6px 8px; font-size: 10px; min-height: 36px; }
   .btn { padding: 5px 12px; font-size: 12px; }
   .plr-card { padding: 5px 8px; }
   .plr-name { font-size: 12px; }
@@ -1135,7 +1181,7 @@ function showModal(title, message, buttons = [{label: 'OK', primary: true}]) {
   ).join('');
   
   modal.innerHTML = `
-    <div class="modal" style="max-width:400px;" onclick="event.stopPropagation()">
+    <div class="modal" role="dialog" aria-modal="true" style="max-width:400px;" onclick="event.stopPropagation()">
       <h2>${title}</h2>
       <p style="white-space:pre-wrap;">${message}</p>
       <div class="modal-actions">${buttonHTML}</div>
@@ -1186,8 +1232,8 @@ function renderGamesIntoSection(gamesSection, games) {
           <div class="game-code">${game.code}</div>
           <div class="game-details">
             ${isHost ? '👑 Host' : '🎮 Player'} • ${playerCount} players • ${createdDate}
-            ${!hasStarted ? '<br><span style="color:#f59e0b;">⏳ In Lobby</span>' : 
-              (!isYourTurn ? `<br>Waiting for ${currentPlayerName}` : '<br><strong style="color:#10b981;">Your turn!</strong>')}
+            ${!hasStarted ? '<br><span style="color:var(--warning);">⏳ In Lobby</span>' : 
+              (!isYourTurn ? `<br>Waiting for ${currentPlayerName}` : '<br><strong style="color:var(--success);">Your turn!</strong>')}
           </div>
         </div>
         <button class="btn-resume">${hasStarted ? 'Resume' : 'Join Lobby'}</button>
@@ -1278,7 +1324,7 @@ function rSetup(){
     const displayName = autoFilled ? currentUser : n;
     return `<div style="position:relative;">
       <input value="${displayName}" placeholder="Player ${i+1}${gameMode==='online'?' (click to invite)':''}" 
-        ${autoFilled?'readonly style="background:#f0f0f0;"':''}
+        ${autoFilled?'readonly style="background:var(--bg-board);"':''}
         onchange="sn[${i}]=this.value"
         ${gameMode==='online'&&!isPlayer1?'onclick="invitePlayer('+i+')"':''}/>
       ${gameMode==='online'&&!isPlayer1?'<span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--text-mid);">👥</span>':''}
@@ -1358,7 +1404,7 @@ window.showJoinGame=async function(gameCode){
   const modal = document.createElement('div');
   modal.className = 'modal-overlay';
   modal.innerHTML = `
-    <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
       <h2>Join Game</h2>
       <p style="font-size:13px;color:var(--text-mid);margin-bottom:16px;">
         Enter the 6-character game code
@@ -1580,14 +1626,14 @@ window.showLobby=async function(code){
           <div style="display:flex;flex-direction:column;gap:8px;">
             ${players.map((p, i) => `
               <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:12px;display:flex;align-items:center;gap:10px;">
-                <div style="width:32px;height:32px;border-radius:50%;background:var(--imperial);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--brand);color:var(--text-inv);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">
                   ${i + 1}
                 </div>
                 <div style="flex:1;">
                   <div style="font-weight:600;font-size:14px;">${p}</div>
                   ${i === 0 ? '<div style="font-size:11px;color:var(--text-mid);">👑 Host</div>' : ''}
                 </div>
-                ${p === window.currentUsername ? '<div style="font-size:11px;color:var(--imperial);font-weight:600;">YOU</div>' : ''}
+                ${p === window.currentUsername ? '<div style="font-size:11px;color:var(--info);font-weight:600;">YOU</div>' : ''}
               </div>
             `).join('')}
             ${playerCount < 6 ? `
@@ -1718,7 +1764,7 @@ window.showInviteModal=async function(code){
   const spotsLeft = maxPlayers - playerCount;
   
   modal.innerHTML=`
-    <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
       <h2>Invite Players</h2>
       
       <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:16px;">
@@ -1727,11 +1773,11 @@ window.showInviteModal=async function(code){
         </div>
         ${joinedPlayers.map((p, i) => `
           <div style="display:flex;align-items:center;gap:8px;padding:6px 0;${i > 0 ? 'border-top:1px solid var(--border-dark);' : ''}">
-            <div style="width:24px;height:24px;border-radius:50%;background:var(--imperial);color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">
+            <div style="width:24px;height:24px;border-radius:50%;background:var(--brand);color:var(--text-inv);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">
               ${i + 1}
             </div>
             <div style="flex:1;font-size:13px;">${p}</div>
-            ${p === window.currentUsername ? '<div style="font-size:10px;color:var(--imperial);font-weight:700;">YOU</div>' : ''}
+            ${p === window.currentUsername ? '<div style="font-size:10px;color:var(--info);font-weight:700;">YOU</div>' : ''}
             ${i === 0 ? '<div style="font-size:10px;color:var(--text-mid);">👑 Host</div>' : ''}
           </div>
         `).join('')}
@@ -1885,9 +1931,9 @@ function render(){
   
   const p=S.pl[S.cp];
   const showHand=!S.isOnline||S.viewerSeat===S.cp;
-  app.innerHTML=`<header><div class="logo" onclick="newGameClick()" style="cursor:pointer;">Acquire</div><div class="header-right"><span class="tiles-remaining">${S.bag.length} tiles remaining</span>${canEnd()&&S.phase==='buy'&&showHand&&!S.endDeclared?'<button class="btn-end" onclick="doEnd()">End Game</button>':''}<button onclick="newGameClick()" title="Back to menu">&larr; Menu</button><button onclick="rules()">Rules</button></div></header>
+  app.innerHTML=`<header><div class="logo" role="button" tabindex="0" aria-label="Return to setup" onclick="newGameClick()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();newGameClick();}" style="cursor:pointer;">Acquire</div><div class="header-right"><span class="tiles-remaining">${S.bag.length} tiles remaining</span>${canEnd()&&S.phase==='buy'&&showHand&&!S.endDeclared?'<button class="btn-end" onclick="doEnd()">Declare End</button>':''}<button onclick="newGameClick()" title="Back to menu">&larr; Menu</button><button onclick="rules()">Rules</button></div></header>
 <div class="status-bar"><div class="turn">${cpn()}</div><div class="message">${S.msg}</div><div class="phase-tag">${S.phase==='place'?'Place Tile':S.phase==='buy'?'Buy Stock':S.phase}</div></div>
-<div class="game-layout"><div class="main-col"><div class="board-area"><div class="board-frame"><div class="board">${rBoard()}</div></div></div>
+<div class="game-layout"><div class="main-col"><div class="board-area"><div class="board-frame"><div class="board" role="grid" aria-label="Acquire board">${rBoard()}</div></div></div>
 <div class="hand-bar"><div class="hand-tiles"><span class="hand-label">Hand</span>${showHand?p.hand.map(t=>{const d=dead(t),s2=sel===t;return`<button class="tile-btn ${s2?'selected':''} ${d?'dead':''}" onclick="${d?'':'selTile('+t+')'}">${tl(t)}</button>`;}).join(''):'<span class="hint-text">Waiting for '+p.name+'</span>'}</div>
 <div class="hand-actions">${S.phase==='place'?'<span class="hint-text">Select a tile to place</span>':''}${S.phase==='buy'&&!S._bm&&showHand?`<button class="btn btn-primary" onclick="openBuy()">Buy Shares</button><button class="btn" onclick="skipBuy()">Pass</button>`:''}</div></div></div>
 <div class="sidebar"><div class="sb-section"><div class="sb-title">Stock Market</div>${rStocks()}</div>
@@ -1895,6 +1941,13 @@ function render(){
 <div class="sb-section" style="border-bottom:none;padding-bottom:4px;"><div class="sb-title">Log</div></div>
 <div class="log-box">${S.log.slice().reverse().map(l=>`<div>${l}</div>`).join('')}</div></div></div>${rModal()}`;
 }
+
+window.boardKey=function(event,idx){
+  if(event.key==='Enter'||event.key===' '){
+    event.preventDefault();
+    window.clickC(idx);
+  }
+};
 
 function rBoard(){
   let h='';const ph=S.pl[S.cp].hand;
@@ -1913,13 +1966,16 @@ function rBoard(){
   });
   for(let i=0;i<TT;i++){
     const v=S.board[i];let c='cell';let label=tl(i);
-    if(v==='placed'){c+=' placed';}
+    let stateLabel='empty';
+    if(v==='placed'){c+=' placed';stateLabel='unincorporated tile';}
     else if(v&&v!=='placed'){
       c+=` placed chain-${v}`;
+      stateLabel=`${CL[v]} chain`;
       if(centerTiles.has(i)){label=CLetter[v];c+=' chain-center';}else{label='';}
     }
-    if(S.phase==='place'&&v===null&&ph.includes(i)&&!dead(i))c+=' playable';
-    h+=`<div class="${c}" onclick="clickC(${i})">${label}</div>`;
+    const playable=S.phase==='place'&&v===null&&ph.includes(i)&&!dead(i);
+    if(playable)c+=' playable';
+    h+=`<div class="${c}" role="gridcell" aria-label="${tl(i)} ${stateLabel}${playable?', playable':''}" ${playable?`tabindex="0" onkeydown="boardKey(event,${i})"`:''} onclick="clickC(${i})">${label}</div>`;
   }
   return h;
 }
@@ -1944,7 +2000,7 @@ function rStocks(){
         else if(owned>=5){ownClass='owned-medium';swatchClass='owned-medium';}
         else{ownClass='owned-light';swatchClass='owned-light';}
       }
-      rows+=`<tr class="${a?'':'inactive'} ${ownClass}" style="color:var(--${c})"><td><span class="chain-swatch ${swatchClass}" style="background:var(--${c})">${CLetter[c]}</span><span class="chain-nm" style="color:var(--text)">${CL[c]}</span>${owned>0?`<span style="font-size:10px;font-weight:600;color:var(--${c});margin-left:6px;">${owned}</span>`:''}${sf?'<span class="safe-tag">SAFE</span>':''}</td><td class="stock-num" style="color:var(--text)">${a?s:'-'}</td><td class="stock-num stock-price">${a?'$'+pr:'-'}</td><td class="stock-num" style="color:var(--text)">${S.sb[c]}</td></tr>`;
+      rows+=`<tr class="${a?'':'inactive'} ${ownClass}" style="color:var(--${c})"><td><span class="chain-swatch ${swatchClass}" style="background:var(--${c});color:var(--${c}-text)">${CLetter[c]}</span><span class="chain-nm" style="color:var(--text)">${CL[c]}</span>${owned>0?`<span style="font-size:10px;font-weight:600;color:var(--${c}-accent);margin-left:6px;">${owned}</span>`:''}${sf?'<span class="safe-tag">SAFE</span>':''}</td><td class="stock-num" style="color:var(--text)">${a?s:'-'}</td><td class="stock-num stock-price">${a?'$'+pr:'-'}</td><td class="stock-num" style="color:var(--text)">${S.sb[c]}</td></tr>`;
     });
   });
   return`<table class="stock-tbl"><tr><th>Chain</th><th>Size</th><th>Price</th><th>Avail</th></tr>${rows}</table>`;
@@ -1953,13 +2009,13 @@ function rStocks(){
 function rPlr(p,i){
   const a=i===S.cp;
   const isYou = p.name === window.currentUsername;
-  const st=CHAINS.filter(c=>p.stocks[c]>0).map(c=>`<span class="plr-chip" style="background:var(--${c}-bg);color:var(--${c});border-color:var(--${c})">${p.stocks[c]} ${CL[c].substring(0,3)}</span>`).join('');
+  const st=CHAINS.filter(c=>p.stocks[c]>0).map(c=>`<span class="plr-chip" style="background:var(--${c}-bg);color:var(--${c}-accent);border-color:var(--${c})">${p.stocks[c]} ${CL[c].substring(0,3)}</span>`).join('');
   return`<div class="plr-card ${a?'active':''}"><div class="plr-top"><span class="plr-name">${a?'<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:middle;margin-right:4px;"><path d="M5 3l14 9-14 9V3z"/></svg>':''}${p.name}${isYou ? ' <span style="font-size:9px;color:var(--text-mid);font-weight:700;margin-left:4px;">YOU</span>' : ''}</span><span class="plr-cash">$${p.cash.toLocaleString()}</span></div><div class="plr-stocks">${st||'<span style="font-size:10px;color:var(--text-light)">-</span>'}</div></div>`;
 }
 
 function rModal(){
-  if(S.phase==='found'){if(S.isOnline&&S.viewerSeat!==S.cp)return`<div class="modal-overlay"><div class="modal"><h2>Found a Chain</h2><p>Waiting for ${S.pl[S.cp].name} to choose a chain.</p></div></div>`;const av=avC();return`<div class="modal-overlay"><div class="modal"><h2>Found a Chain</h2><p>Your tile connected adjacent tiles. Choose a hotel chain to establish.</p><p style="font-size:12px;color:var(--text-light);">Budget chains are cheaper to buy but pay less in mergers. Premium chains cost more but pay big bonuses.</p><div class="chain-grid">${av.map(c=>`<div class="chain-opt" onclick="pickC('${c}')"><div class="sw" style="background:var(--${c})">${CLetter[c]}</div><div><div>${CL[c]}</div><div style="font-size:10px;font-weight:500;color:var(--text-light)">${CTierLabel[CT[c]]}</div></div><span class="cprice">$${PT[CT[c]][0]}</span></div>`).join('')}</div></div></div>`;}
-  if(S.phase==='mergeWin'){if(S.isOnline&&S.viewerSeat!==S.cp)return`<div class="modal-overlay"><div class="modal"><h2>Merger</h2><p>Waiting for ${S.pl[S.cp].name} to choose the surviving chain.</p></div></div>`;const tw=S.pm.tw;const sizes=tw.map(c=>cs(c))[0];return`<div class="modal-overlay"><div class="modal"><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:8px;"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Merger: Tied Chains</h2><p style="margin-bottom:12px;">Multiple chains are tied at <strong>${sizes} tiles</strong>. The current player must choose which chain survives the merger.</p><p style="font-size:12px;color:var(--text-mid);margin-bottom:16px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Tip: Choose the chain you own the most shares in, or the one with the highest tier for better future prices.</p><div class="chain-grid">${tw.map(c=>{const tier=CTierLabel[CT[c]];const cp=S.pl[S.cp];const owned=cp.stocks[c];return`<div class="chain-opt" onclick="pickW('${c}')"><div class="sw" style="background:var(--${c})">${CLetter[c]}</div><div style="flex:1;"><div>${CL[c]}</div><div style="font-size:10px;font-weight:500;color:var(--text-light);">${tier}</div></div><div style="text-align:right;font-size:11px;"><div style="font-weight:600;color:var(--text);">${cs(c)} tiles</div><div style="color:var(--text-mid);">You own: ${owned}</div></div></div>`;}).join('')}</div></div></div>`;}
+  if(S.phase==='found'){if(S.isOnline&&S.viewerSeat!==S.cp)return`<div class="modal-overlay"><div class="modal" role="dialog" aria-modal="true"><h2>Found a Chain</h2><p>Waiting for ${S.pl[S.cp].name} to choose a chain.</p></div></div>`;const av=avC();return`<div class="modal-overlay"><div class="modal" role="dialog" aria-modal="true"><h2>Found a Chain</h2><p>Your tile connected adjacent tiles. Choose a hotel chain to establish.</p><p style="font-size:12px;color:var(--text-light);">Budget chains are cheaper to buy but pay less in mergers. Premium chains cost more but pay big bonuses.</p><div class="chain-grid">${av.map(c=>`<div class="chain-opt" role="button" tabindex="0" onclick="pickC('${c}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickC('${c}')}"><div class="sw" style="background:var(--${c});color:var(--${c}-text)">${CLetter[c]}</div><div><div>${CL[c]}</div><div style="font-size:10px;font-weight:500;color:var(--text-light)">${CTierLabel[CT[c]]}</div></div><span class="cprice">$${PT[CT[c]][0]}</span></div>`).join('')}</div></div></div>`;}
+  if(S.phase==='mergeWin'){if(S.isOnline&&S.viewerSeat!==S.cp)return`<div class="modal-overlay"><div class="modal" role="dialog" aria-modal="true"><h2>Merger</h2><p>Waiting for ${S.pl[S.cp].name} to choose the surviving chain.</p></div></div>`;const tw=S.pm.tw;const sizes=tw.map(c=>cs(c))[0];return`<div class="modal-overlay"><div class="modal" role="dialog" aria-modal="true"><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:8px;"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Merger: Tied Chains</h2><p style="margin-bottom:12px;">Multiple chains are tied at <strong>${sizes} tiles</strong>. The current player must choose which chain survives the merger.</p><p style="font-size:12px;color:var(--text-mid);margin-bottom:16px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Tip: Choose the chain you own the most shares in, or the one with the highest tier for better future prices.</p><div class="chain-grid">${tw.map(c=>{const tier=CTierLabel[CT[c]];const cp=S.pl[S.cp];const owned=cp.stocks[c];return`<div class="chain-opt" role="button" tabindex="0" onclick="pickW('${c}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickW('${c}')}"><div class="sw" style="background:var(--${c});color:var(--${c}-text)">${CLetter[c]}</div><div style="flex:1;"><div>${CL[c]}</div><div style="font-size:10px;font-weight:500;color:var(--text-light);">${tier}</div></div><div style="text-align:right;font-size:11px;"><div style="font-weight:600;color:var(--text);">${cs(c)} tiles</div><div style="color:var(--text-mid);">You own: ${owned}</div></div></div>`;}).join('')}</div></div></div>`;}
   if(S.phase==='dispose')return rDisp();
   if(S._bm){return rBuy();}
   return'';
@@ -1968,16 +2024,16 @@ function rModal(){
 function rBuy(){
   const p=S.pl[S.cp],ch=acC().filter(c=>S.sb[c]>0);let tc=0,tn=0;
   ch.forEach(c=>{const a=ba[c]||0;tc+=a*sp(c,cs(c));tn+=a;});
-  return`<div class="modal-overlay" onclick="if(event.target===event.currentTarget)skipBuy()"><div class="modal"><h2>Buy Shares</h2><p>Up to <strong>3 shares</strong> total. Cash: <strong>$${p.cash.toLocaleString()}</strong></p>${!ch.length?'<p style="color:var(--text-light)">No shares available.</p>':''}${ch.map(c=>{const pr=sp(c,cs(c)),a=ba[c]||0,mx=Math.min(3-tn+a,S.sb[c],Math.floor((p.cash-tc+a*pr)/pr));return`<div class="buy-row"><div class="buy-info"><span class="chain-swatch" style="background:var(--${c})">${CLetter[c]}</span><div><div>${CL[c]}</div><div style="font-size:9px;font-weight:500;color:var(--text-light)">${CTierLabel[CT[c]]}</div></div><span class="buy-price">$${pr}</span></div><div class="buy-ctrl"><button type="button" onclick="adjB('${c}',-1)" ${a<=0?'disabled':''}>−</button><span class="buy-cnt">${a}</span><button type="button" onclick="adjB('${c}',1)" ${a>=mx?'disabled':''}>+</button></div></div>`;}).join('')}<div class="buy-total">${tn}/3 shares · $${tc.toLocaleString()}</div><div class="modal-actions"><button type="button" class="btn" onclick="skipBuy()">Pass</button><button type="button" class="btn btn-primary" onclick="confBuy()" ${tn===0?'disabled':''}>Buy</button></div></div></div>`;
+  return`<div class="modal-overlay" onclick="if(event.target===event.currentTarget)clBuyA()"><div class="modal" role="dialog" aria-modal="true"><h2>Buy Shares</h2><p>Up to <strong>3 shares</strong> total. Cash: <strong>$${p.cash.toLocaleString()}</strong></p>${!ch.length?'<p style="color:var(--text-light)">No shares available.</p>':''}${ch.map(c=>{const pr=sp(c,cs(c)),a=ba[c]||0,mx=Math.min(3-tn+a,S.sb[c],Math.floor((p.cash-tc+a*pr)/pr));return`<div class="buy-row"><div class="buy-info"><span class="chain-swatch" style="background:var(--${c});color:var(--${c}-text)">${CLetter[c]}</span><div><div>${CL[c]}</div><div style="font-size:9px;font-weight:500;color:var(--text-light)">${CTierLabel[CT[c]]}</div></div><span class="buy-price">$${pr}</span></div><div class="buy-ctrl"><button type="button" onclick="adjB('${c}',-1)" ${a<=0?'disabled':''}>−</button><span class="buy-cnt">${a}</span><button type="button" onclick="adjB('${c}',1)" ${a>=mx?'disabled':''}>+</button></div></div>`;}).join('')}<div class="buy-total">${tn}/3 shares · $${tc.toLocaleString()}</div><div class="modal-actions"><button type="button" class="btn" onclick="skipBuy()">Pass</button><button type="button" class="btn btn-primary" onclick="confBuy()" ${tn===0?'disabled':''}>Buy</button></div></div></div>`;
 }
 
 function rDisp(){
   const m=S.pm,dc=m.df[m.cd],p=S.pl[m.cd2],sh=p.stocks[dc],s=cs(dc),pr=sp(dc,s),wa=S.sb[m.w],mxt=Math.min(Math.floor(sh/2),wa);
-  if(S.isOnline&&S.viewerSeat!==m.cd2)return`<div class="modal-overlay"><div class="modal"><h2>Merger: Dispose Shares</h2><p>Waiting for <strong>${p.name}</strong> to dispose of ${CL[dc]} shares.</p></div></div>`;
+  if(S.isOnline&&S.viewerSeat!==m.cd2)return`<div class="modal-overlay"><div class="modal" role="dialog" aria-modal="true"><h2>Merger: Dispose Shares</h2><p>Waiting for <strong>${p.name}</strong> to dispose of ${CL[dc]} shares.</p></div></div>`;
   const surv=CL[m.w],def=CL[dc];
   const sellVal=ms*pr,tradeGain=mt,holding=Math.max(0,sh-ms-mt*2),holdVal=holding*pr;
   const totalCash=sellVal;
-  return`<div class="modal-overlay"><div class="modal" style="max-width:480px;"><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:8px;"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Merger: Dispose Shares</h2><p style="margin-bottom:16px;"><strong>${surv}</strong> is acquiring <strong>${def}</strong>. <strong>${p.name}</strong> must decide what to do with <strong>${sh}</strong> shares of ${def}.</p><div class="merger-info"><div class="merger-info-row"><span class="merger-info-label">Defunct Chain:</span><span class="merger-info-value" style="color:var(--${dc})">${def}</span></div><div class="merger-info-row"><span class="merger-info-label">Share Value:</span><span class="merger-info-value">$${pr}</span></div><div class="merger-info-row"><span class="merger-info-label">Surviving Chain:</span><span class="merger-info-value" style="color:var(--${m.w})">${surv}</span></div><div class="merger-info-row"><span class="merger-info-label">Available to Trade:</span><span class="merger-info-value">${wa} ${surv} shares</span></div></div><div class="disp-option"><div class="disp-option-header"><span class="disp-option-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:6px;"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M9 9h6"/></svg>Sell for Cash</span></div><div class="disp-option-desc">Sell ${def} shares at current price ($${pr} each)</div><div class="disp-controls"><button onclick="adjDisp('sell',-1)" ${ms<=0?'disabled':''}>−</button><span class="disp-count">${ms}</span><button onclick="adjDisp('sell',1)" ${ms>=sh-mt*2?'disabled':''}>+</button><button onclick="adjDisp('sell',5)" ${ms+5>sh-mt*2?'disabled':''}>+5</button><button onclick="adjDisp('sell','max')" ${ms>=sh-mt*2?'disabled':''}>Max</button></div></div><div class="disp-option"><div class="disp-option-header"><span class="disp-option-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:6px;"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>Trade 2-for-1</span></div><div class="disp-option-desc">Trade 2 ${def} shares for 1 ${surv} share (${wa} available)</div><div class="disp-controls"><button onclick="adjDisp('trade',-1)" ${mt<=0?'disabled':''}>−</button><span class="disp-count">${mt}</span><button onclick="adjDisp('trade',1)" ${mt>=mxt||mt*2>=sh-ms?'disabled':''}>+</button><button onclick="adjDisp('trade',5)" ${mt+5>mxt||mt*2+10>sh-ms?'disabled':''}>+5</button><button onclick="adjDisp('trade','max')" ${mt>=mxt||mt*2>=sh-ms?'disabled':''}>Max</button></div></div><div class="disp-option" style="border-color:var(--border-dark);"><div class="disp-option-header"><span class="disp-option-title">🤝 Hold</span></div><div class="disp-option-desc">Keep ${def} shares (worthless after merger, but may be reactivated later)</div><div style="font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14px;color:var(--text);">${holding} shares</div></div><div class="disp-summary"><div class="disp-summary-row"><span class="disp-summary-label">Selling:</span><span class="disp-summary-value">${ms} × $${pr} = $${sellVal.toLocaleString()}</span></div><div class="disp-summary-row"><span class="disp-summary-label">Trading:</span><span class="disp-summary-value">${mt*2} ${def} → ${mt} ${surv}</span></div><div class="disp-summary-row"><span class="disp-summary-label">Holding:</span><span class="disp-summary-value">${holding} ${def}</span></div><div class="disp-summary-row disp-summary-total"><span class="disp-summary-label">Cash Gained:</span><span class="disp-summary-value">$${totalCash.toLocaleString()}</span></div></div><div class="modal-actions"><button class="btn" onclick="quickDisp('sellall')">Sell All</button><button class="btn" onclick="quickDisp('tradeall')">Trade All</button><button class="btn" onclick="quickDisp('hold')">Hold All</button><button class="btn btn-primary" onclick="confDisp()">Confirm</button></div></div></div>`;
+  return`<div class="modal-overlay"><div class="modal" role="dialog" aria-modal="true" style="max-width:480px;"><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:8px;"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Merger: Dispose Shares</h2><p style="margin-bottom:16px;"><strong>${surv}</strong> is acquiring <strong>${def}</strong>. <strong>${p.name}</strong> must decide what to do with <strong>${sh}</strong> shares of ${def}.</p><div class="merger-info"><div class="merger-info-row"><span class="merger-info-label">Defunct Chain:</span><span class="merger-info-value" style="color:var(--${dc}-accent)">${def}</span></div><div class="merger-info-row"><span class="merger-info-label">Share Value:</span><span class="merger-info-value">$${pr}</span></div><div class="merger-info-row"><span class="merger-info-label">Surviving Chain:</span><span class="merger-info-value" style="color:var(--${m.w}-accent)">${surv}</span></div><div class="merger-info-row"><span class="merger-info-label">Available to Trade:</span><span class="merger-info-value">${wa} ${surv} shares</span></div></div><div class="disp-option"><div class="disp-option-header"><span class="disp-option-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:6px;"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M9 9h6"/></svg>Sell for Cash</span></div><div class="disp-option-desc">Sell ${def} shares at current price ($${pr} each)</div><div class="disp-controls"><button onclick="adjDisp('sell',-1)" ${ms<=0?'disabled':''}>−</button><span class="disp-count">${ms}</span><button onclick="adjDisp('sell',1)" ${ms>=sh-mt*2?'disabled':''}>+</button><button onclick="adjDisp('sell',5)" ${ms+5>sh-mt*2?'disabled':''}>+5</button><button onclick="adjDisp('sell','max')" ${ms>=sh-mt*2?'disabled':''}>Max</button></div></div><div class="disp-option"><div class="disp-option-header"><span class="disp-option-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:6px;"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>Trade 2-for-1</span></div><div class="disp-option-desc">Trade 2 ${def} shares for 1 ${surv} share (${wa} available)</div><div class="disp-controls"><button onclick="adjDisp('trade',-1)" ${mt<=0?'disabled':''}>−</button><span class="disp-count">${mt}</span><button onclick="adjDisp('trade',1)" ${mt>=mxt||mt*2>=sh-ms?'disabled':''}>+</button><button onclick="adjDisp('trade',5)" ${mt+5>mxt||mt*2+10>sh-ms?'disabled':''}>+5</button><button onclick="adjDisp('trade','max')" ${mt>=mxt||mt*2>=sh-ms?'disabled':''}>Max</button></div></div><div class="disp-option" style="border-color:var(--border-dark);"><div class="disp-option-header"><span class="disp-option-title">🤝 Hold</span></div><div class="disp-option-desc">Keep ${def} shares (worthless after merger, but may be reactivated later)</div><div style="font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14px;color:var(--text);">${holding} shares</div></div><div class="disp-summary"><div class="disp-summary-row"><span class="disp-summary-label">Selling:</span><span class="disp-summary-value">${ms} × $${pr} = $${sellVal.toLocaleString()}</span></div><div class="disp-summary-row"><span class="disp-summary-label">Trading:</span><span class="disp-summary-value">${mt*2} ${def} → ${mt} ${surv}</span></div><div class="disp-summary-row"><span class="disp-summary-label">Holding:</span><span class="disp-summary-value">${holding} ${def}</span></div><div class="disp-summary-row disp-summary-total"><span class="disp-summary-label">Cash Gained:</span><span class="disp-summary-value">$${totalCash.toLocaleString()}</span></div></div><div class="modal-actions"><button class="btn" onclick="quickDisp('sellall')">Sell All</button><button class="btn" onclick="quickDisp('tradeall')">Trade All</button><button class="btn" onclick="quickDisp('hold')">Hold All</button><button class="btn btn-primary" onclick="confDisp()">Confirm</button></div></div></div>`;
 }
 
 function rOver(){
@@ -2090,13 +2146,13 @@ window.shareGame=function(text){
 window.viewLog=function(){
   const o=document.createElement('div');o.className='modal-overlay';o.onclick=e=>{if(e.target===o)o.remove();};
   const logHtml=S.log.map((msg,i)=>`<div style="padding:4px 0;font-size:12px;border-bottom:1px solid var(--border);font-family:'IBM Plex Mono',monospace;"><span style="color:var(--text-light);margin-right:8px;">${i+1}.</span>${msg}</div>`).join('');
-  o.innerHTML=`<div class="modal" style="max-width:600px;max-height:80vh;" onclick="event.stopPropagation()"><h2>Game Log</h2><div style="max-height:60vh;overflow-y:auto;margin:16px 0;">${logHtml}</div><div class="modal-actions"><button class="btn btn-primary" onclick="this.closest('.modal-overlay').remove()">Close</button></div></div>`;
+  o.innerHTML=`<div class="modal" role="dialog" aria-modal="true" style="max-width:600px;max-height:80vh;" onclick="event.stopPropagation()"><h2>Game Log</h2><div style="max-height:60vh;overflow-y:auto;margin:16px 0;">${logHtml}</div><div class="modal-actions"><button class="btn btn-primary" onclick="this.closest('.modal-overlay').remove()">Close</button></div></div>`;
   document.body.appendChild(o);
 };
 
 window.rules=function(){
   const o=document.createElement('div');o.className='modal-overlay';o.onclick=e=>{if(e.target===o)o.remove();};
-  o.innerHTML=`<div class="modal" style="max-width:520px;max-height:80vh;overflow-y:auto;" onclick="event.stopPropagation()"><h2>How to Play</h2><p><strong>Objective:</strong> Finish with the most money.</p><p><strong>Each turn:</strong> (1) Place a tile. (2) Buy up to 3 shares. (3) Draw a replacement tile.</p><p><strong>Founding:</strong> When your tile connects two or more independent tiles, you establish a new hotel chain and receive one free share.</p><p><strong>Mergers:</strong> When a tile bridges two chains, the larger absorbs the smaller. Majority and minority shareholders of the defunct chain receive bonuses. You may sell shares, trade them 2-for-1 into the surviving chain, or hold.</p><p><strong>Safe chains:</strong> A chain with 11 or more tiles cannot be acquired.</p><p><strong>Game end:</strong> During their turn, a player may declare the end when all active chains are safe or any chain has 41+ tiles. That player finishes the turn, then all shares are liquidated at current prices.</p><p><strong>Pricing:</strong> Shares cost more as chains grow. Tower and Luxor are the cheapest tier; American, Worldwide, and Festival are mid-tier; Imperial and Continental are premium.</p><div class="modal-actions"><button class="btn btn-primary" onclick="this.closest('.modal-overlay').remove()">Close</button></div></div>`;
+  o.innerHTML=`<div class="modal" role="dialog" aria-modal="true" style="max-width:520px;max-height:80vh;overflow-y:auto;" onclick="event.stopPropagation()"><h2>How to Play</h2><p><strong>Objective:</strong> Finish with the most money.</p><p><strong>Each turn:</strong> (1) Place a tile. (2) Buy up to 3 shares. (3) Draw a replacement tile.</p><p><strong>Founding:</strong> When your tile connects two or more independent tiles, you establish a new hotel chain and receive one free share.</p><p><strong>Mergers:</strong> When a tile bridges two chains, the larger absorbs the smaller. Majority and minority shareholders of the defunct chain receive bonuses. You may sell shares, trade them 2-for-1 into the surviving chain, or hold.</p><p><strong>Safe chains:</strong> A chain with 11 or more tiles cannot be acquired.</p><p><strong>Game end:</strong> During their turn, a player may declare the end when all active chains are safe or any chain has 41+ tiles. That player finishes the turn, then all shares are liquidated at current prices.</p><p><strong>Pricing:</strong> Shares cost more as chains grow. Tower and Luxor are the cheapest tier; American, Worldwide, and Festival are mid-tier; Imperial and Continental are premium.</p><div class="modal-actions"><button class="btn btn-primary" onclick="this.closest('.modal-overlay').remove()">Close</button></div></div>`;
   document.body.appendChild(o);
 };
 

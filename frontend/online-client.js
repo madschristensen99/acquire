@@ -264,7 +264,7 @@
               const yourTurn = game.status === 'active' && turnName === window.currentUsername;
               const finished = game.status === 'finished';
               return `
-                <div class="game-row" style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--bg-card);${finished ? 'opacity:0.55;' : ''}${yourTurn ? 'border-color:var(--imperial);border-width:2px;' : ''}">
+                <div class="game-row" style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--bg-card);${finished ? 'opacity:0.55;' : ''}${yourTurn ? 'border-color:var(--success);border-width:2px;' : ''}">
                   <div style="flex:1;">
                     <div style="font-weight:700;font-family:'IBM Plex Mono',monospace;">${game.code}</div>
                     <div style="font-size:12px;color:var(--text-mid);">${game.players.length}/${game.maxPlayers} players${yourTurn ? ' · <strong>your turn</strong>' : ''}${finished ? ' · completed' : ''}</div>
@@ -332,7 +332,7 @@
     const modal = document.createElement('div');
     modal.className = 'modal-overlay';
     modal.innerHTML = `
-      <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
         <h2>Join Game</h2>
         <p style="font-size:13px;color:var(--text-mid);margin-bottom:16px;">Enter the 6-character game code</p>
         <input type="text" id="join-code-input" placeholder="ABC123" maxlength="6"
@@ -401,10 +401,10 @@
           <div style="font-size:13px;color:var(--text-mid);margin-bottom:12px;text-transform:uppercase;letter-spacing:1px;font-weight:600;">Players (${players.length}/${game.maxPlayers})</div>
           ${players.map((player, index) => `
             <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:12px;display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-              <div style="width:32px;height:32px;border-radius:50%;background:var(--imperial);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;">${index + 1}</div>
+              <div style="width:32px;height:32px;border-radius:50%;background:var(--brand);color:var(--text-inv);display:flex;align-items:center;justify-content:center;font-weight:700;">${index + 1}</div>
               <div style="flex:1;font-weight:600;">${player.username}</div>
               ${index === 0 ? '<div style="font-size:11px;color:var(--text-mid);">Host</div>' : ''}
-              ${player.id === window.currentUserId ? '<div style="font-size:11px;color:var(--imperial);font-weight:700;">YOU</div>' : ''}
+              ${player.id === window.currentUserId ? '<div style="font-size:11px;color:var(--info);font-weight:700;">YOU</div>' : ''}
             </div>`).join('')}
         </div>
         <div style="font-size:12px;color:var(--text-mid);word-break:break-all;margin-bottom:16px;">${shareUrl}</div>
@@ -450,10 +450,23 @@
   };
 
   let joinLinkHandled = false;
+  if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+    navigator.serviceWorker.addEventListener('message', event => {
+      if (event.data && event.data.type === 'join-game' && event.data.code) {
+        joinOrOpenGame(event.data.code);
+      }
+    });
+  }
+
   async function openJoinLink() {
     const params = new URLSearchParams(window.location.search);
     const code = params.get('join');
     if (!code || joinLinkHandled) return;
+    // Show a joining state immediately rather than flashing the menu first.
+    const app = document.getElementById('app');
+    if (app && !S) {
+      app.innerHTML = '<div style="min-height:60vh;display:flex;align-items:center;justify-content:center;color:var(--text-mid);font-size:15px;">Joining game&hellip;</div>';
+    }
     for (let attempt = 0; attempt < 20; attempt++) {
       if (window.AcquireAuth && AcquireAuth.token) {
         joinLinkHandled = true;
@@ -463,6 +476,8 @@
       }
       await new Promise(resolve => setTimeout(resolve, 500));
     }
+    // Never got a session (signed out) - drop back to the menu.
+    if (typeof window.rSetup === 'function') window.rSetup();
   }
 
   document.addEventListener('DOMContentLoaded', openJoinLink);
