@@ -64,6 +64,9 @@
     try {
       const response = await AcquireAuth.authFetch(`${API_URL}/api/games/${encodeURIComponent(code)}/view`);
       const data = await responseJson(response);
+      // Nothing changed since the last render - skip to avoid flashing the UI
+      // (and yanking open dialogs) on every fallback poll.
+      if (typeof data.version === 'number' && data.version === onlineVersion && S && S.isOnline && S.gameCode === code) return;
       applyServerView(data.view, code, data.version);
     } catch (error) {
       if (error.status !== 409) console.warn('Failed to load game view:', error);

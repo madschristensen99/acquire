@@ -112,3 +112,13 @@ async function syncNotificationState() {
     }
   }, 2000);
 })();
+
+// Clear the app-icon badge whenever the player is actually inside the app.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && 'clearAppBadge' in navigator) {
+    navigator.clearAppBadge().catch(() => {});
+  }
+});
+window.addEventListener('load', () => {
+  if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(() => {});
+});
