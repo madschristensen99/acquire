@@ -156,7 +156,7 @@
     if (!container) return;
     container.innerHTML = `
       <p style="font-size:12px;color:var(--text-mid);margin:8px 0;">Email sent to <strong>${escapeHtml(email)}</strong>. On this device, enter the 6-digit code from the email instead of tapping the link:</p>
-      <input id="auth-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:6px;margin-bottom:8px;" />
+      <input id="auth-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from email" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:6px;margin-bottom:8px;" />
       <button class="btn btn-primary" type="button" style="width:100%;" onclick="AcquireAuth.verifyCode()">Verify Code</button>
       <button class="btn" type="button" style="width:100%;margin-top:8px;" onclick="AcquireAuth.renderAuthControls()">Back</button>
       ${message ? `<div style="font-size:12px;color:var(--red);margin-top:6px;">${escapeHtml(message)}</div>` : ''}
