@@ -58,6 +58,7 @@
       <input id="auth-email-input" type="email" placeholder="Email address" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:6px;margin-bottom:8px;" />
       <button class="btn btn-primary" type="button" style="width:100%;" onclick="AcquireAuth.signIn()">Email Me a Sign-in Link</button>
       <button class="btn" type="button" style="width:100%;margin-top:8px;" onclick="AcquireAuth.signInWithGoogle()">Sign in with Google</button>
+      <button class="btn" type="button" style="width:100%;margin-top:8px;" onclick="AcquireAuth.enterCode()">I Have a Sign-in Code</button>
       ${message ? `<div style="font-size:12px;color:var(--text-mid);margin-top:6px;">${escapeHtml(message)}</div>` : ''}
     `;
   }
@@ -144,7 +145,12 @@
       options: { emailRedirectTo: window.location.origin + window.location.pathname }
     });
     if (error) {
-      renderAuthControls(error.message);
+      if (/rate.?limit/i.test(error.message || '')) {
+        pendingEmail = email;
+        renderCodeEntry(email, `Email sending is rate-limited, but a valid code still works here. (${error.message})`);
+      } else {
+        renderAuthControls(error.message);
+      }
     } else {
       pendingEmail = email;
       renderCodeEntry(email);
@@ -155,8 +161,9 @@
     const container = document.getElementById('auth-controls');
     if (!container) return;
     container.innerHTML = `
-      <p style="font-size:12px;color:var(--text-mid);margin:8px 0;">Email sent to <strong>${escapeHtml(email)}</strong>. On this device, enter the sign-in code from the email instead of tapping the link:</p>
-      <input id="auth-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from email" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:6px;margin-bottom:8px;" />
+      <p style="font-size:12px;color:var(--text-mid);margin:8px 0;">${email ? `Email sent to <strong>${escapeHtml(email)}</strong>. ` : ''}On this device, enter the sign-in code instead of tapping the link:</p>
+      <input id="auth-code-email-input" type="email" placeholder="Email address" value="${escapeHtml(email || '')}" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:6px;margin-bottom:8px;" />
+      <input id="auth-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Sign-in code" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:6px;margin-bottom:8px;" />
       <button class="btn btn-primary" type="button" style="width:100%;" onclick="AcquireAuth.verifyCode()">Verify Code</button>
       <button class="btn" type="button" style="width:100%;margin-top:8px;" onclick="AcquireAuth.renderAuthControls()">Back</button>
       ${message ? `<div style="font-size:12px;color:var(--red);margin-top:6px;">${escapeHtml(message)}</div>` : ''}
@@ -165,11 +172,18 @@
 
   async function verifyCode() {
     const input = document.getElementById('auth-code-input');
+    const emailInput = document.getElementById('auth-code-email-input');
     const token = input && input.value.trim();
-    if (!token || !pendingEmail) return renderCodeEntry(pendingEmail || '', 'Enter the code from the email.');
-    if (!client) return renderCodeEntry(pendingEmail, 'Supabase is not configured.');
-    const { error } = await client.auth.verifyOtp({ email: pendingEmail, token, type: 'email' });
-    if (error) renderCodeEntry(pendingEmail, error.message);
+    const email = (emailInput && emailInput.value.trim()) || pendingEmail;
+    if (!email || !token) return renderCodeEntry(email || '', 'Enter your email and the sign-in code.');
+    if (!client) return renderCodeEntry(email, 'Supabase is not configured.');
+    const { error } = await client.auth.verifyOtp({ email, token, type: 'email' });
+    if (error) renderCodeEntry(email, error.message);
+  }
+
+  function enterCode() {
+    const input = document.getElementById('auth-email-input');
+    renderCodeEntry((input && input.value.trim()) || '');
   }
 
   async function signInWithGoogle() {
@@ -235,6 +249,7 @@
     init,
     signIn,
     verifyCode,
+    enterCode,
     signInWithGoogle,
     signOut,
     saveProfile,
