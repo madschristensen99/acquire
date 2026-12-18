@@ -250,7 +250,7 @@ async function cmdPlay() {
       }
       const game = hostView.data.game;
       if (game.status === 'lobby') {
-        if (game.players.length >= game.maxPlayers) {
+        if (game.host === clients[0].bot.name && game.players.length >= game.maxPlayers) {
           const res = await clients[0].api('POST', `/api/games/${gameCode}/start`);
           if (res.data.success) { log('all players present - game started'); started = true; }
           else log(`start failed: ${JSON.stringify(res.data)}`);
@@ -285,10 +285,41 @@ async function cmdPlay() {
   }
 }
 
+async function cmdJoin(code) {
+  if (!code) throw new Error('usage: node tools/play-bots.js join CODE');
+  code = code.toUpperCase();
+  let bots = [];
+  if (fs.existsSync(STATE_FILE)) {
+    bots = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')).bots || [];
+  }
+  const roster = [
+    { name: 'BotAlpha', email: 'botalpha@acquire-bots.local' },
+    { name: 'BotBeta', email: 'botbeta@acquire-bots.local' },
+    { name: 'BotGamma', email: 'botgamma@acquire-bots.local' }
+  ];
+  for (const entry of roster) {
+    if (!bots.find(b => b.email === entry.email)) {
+      bots.push({ ...entry, password: crypto.randomBytes(18).toString('hex') });
+    }
+  }
+  for (const bot of bots) await ensureBotUser(bot);
+  const clients = bots.map(makeClient);
+  for (const client of clients) await ensureProfile(client, client.bot.name);
+  for (const client of clients) {
+    const res = await client.api('POST', `/api/games/${code}/join`);
+    if (!res.data.success) throw new Error(`${client.bot.name} join failed: ${JSON.stringify(res.data)}`);
+    log(`${client.bot.name} joined ${code}`);
+  }
+  fs.writeFileSync(STATE_FILE, JSON.stringify({ gameCode: code, bots }, null, 2), { mode: 0o600 });
+  log('state written, starting play loop');
+  await cmdPlay();
+}
+
 const mode = process.argv[2];
 if (mode === 'setup') cmdSetup().catch(error => { console.error(error); process.exit(1); });
 else if (mode === 'play') cmdPlay().catch(error => { console.error(error); process.exit(1); });
+else if (mode === 'join') cmdJoin(process.argv[3]).catch(error => { console.error(error); process.exit(1); });
 else {
-  console.log('usage: node tools/play-bots.js setup|play');
+  console.log('usage: node tools/play-bots.js setup|play|join CODE');
   process.exit(1);
 }

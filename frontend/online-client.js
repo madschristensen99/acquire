@@ -246,22 +246,31 @@
         section.innerHTML = '';
         return;
       }
+      const groups = [
+        { label: 'Active Games', games: data.games.filter(game => game.status === 'active') },
+        { label: 'Lobbies', games: data.games.filter(game => game.status === 'lobby') },
+        { label: 'Completed Games', games: data.games.filter(game => game.status === 'finished') }
+      ].filter(group => group.games.length);
       section.innerHTML = `
         <h3 style="margin-bottom:12px;">My Games</h3>
         <div class="games-list">
-          ${data.games.map(game => {
-            const turnName = game.players[game.currentPlayerIndex || 0] || '';
-            const yourTurn = game.status === 'active' && turnName === window.currentUsername;
-            return `
-              <div class="game-row" style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--bg-card);">
-                <div style="flex:1;">
-                  <div style="font-weight:700;font-family:'IBM Plex Mono',monospace;">${game.code}</div>
-                  <div style="font-size:12px;color:var(--text-mid);">${game.players.length}/${game.maxPlayers} players · ${game.status}${yourTurn ? ' · your turn' : ''}</div>
+          ${groups.map(group => `
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-mid);margin:14px 0 6px;">${group.label}</div>
+            ${group.games.map(game => {
+              const turnName = game.players[game.currentPlayerIndex || 0] || '';
+              const yourTurn = game.status === 'active' && turnName === window.currentUsername;
+              const finished = game.status === 'finished';
+              return `
+                <div class="game-row" style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--bg-card);${finished ? 'opacity:0.55;' : ''}${yourTurn ? 'border-color:var(--imperial);border-width:2px;' : ''}">
+                  <div style="flex:1;">
+                    <div style="font-weight:700;font-family:'IBM Plex Mono',monospace;">${game.code}</div>
+                    <div style="font-size:12px;color:var(--text-mid);">${game.players.length}/${game.maxPlayers} players${yourTurn ? ' · <strong>your turn</strong>' : ''}${finished ? ' · completed' : ''}</div>
+                  </div>
+                  <button class="btn ${yourTurn ? 'btn-primary' : ''}" onclick="showJoinGame('${game.code}')">${game.status === 'lobby' ? 'Lobby' : finished ? 'Results' : 'Resume'}</button>
                 </div>
-                <button class="btn ${yourTurn ? 'btn-primary' : ''}" onclick="showJoinGame('${game.code}')">${game.status === 'lobby' ? 'Lobby' : 'Resume'}</button>
-              </div>
-            `;
-          }).join('')}
+              `;
+            }).join('')}
+          `).join('')}
         </div>
       `;
     } catch (error) {
