@@ -60,3 +60,55 @@ async function unsubscribeNotifications() {
 
 window.requestNotificationPermission = requestNotificationPermission;
 window.unsubscribeNotifications = unsubscribeNotifications;
+
+/* Prompting UX: iOS only supports Web Push inside an installed home-screen
+ * PWA, and permission requests work best from a real user tap, so show an
+ * explicit button instead of auto-prompting. */
+function notificationsSupported() {
+  return 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+}
+
+function showEnableNotificationsButton() {
+  if (document.getElementById('enable-notifications-btn')) return;
+  const button = document.createElement('button');
+  button.id = 'enable-notifications-btn';
+  button.type = 'button';
+  button.className = 'btn btn-primary';
+  button.textContent = 'Enable Notifications';
+  button.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:9999;padding:12px 16px;box-shadow:0 2px 10px rgba(0,0,0,0.35);border-radius:8px;';
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.textContent = 'Enabling...';
+    const ok = await requestNotificationPermission();
+    if (ok || Notification.permission !== 'default') {
+      button.remove();
+    } else {
+      button.disabled = false;
+      button.textContent = 'Enable Notifications';
+    }
+  });
+  document.body.appendChild(button);
+}
+
+async function syncNotificationState() {
+  if (!notificationsSupported() || !window.AcquireAuth || !AcquireAuth.token) return false;
+  if (Notification.permission === 'granted') {
+    // Already granted: silently make sure the subscription exists on the server.
+    await requestNotificationPermission();
+    return true;
+  }
+  if (Notification.permission === 'default') showEnableNotificationsButton();
+  return true;
+}
+
+(function watchNotificationSetup() {
+  let attempts = 0;
+  const timer = setInterval(async () => {
+    attempts++;
+    try {
+      if (await syncNotificationState() || attempts > 90) clearInterval(timer);
+    } catch (error) {
+      if (attempts > 90) clearInterval(timer);
+    }
+  }, 2000);
+})();

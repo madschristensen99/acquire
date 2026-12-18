@@ -6,6 +6,7 @@
   let currentProfile = null;
   let config = null;
   let initStarted = false;
+  let pendingEmail = null;
 
   function escapeHtml(value) {
     return String(value || '').replace(/[&<>'"]/g, ch => ({
@@ -142,7 +143,33 @@
       email,
       options: { emailRedirectTo: window.location.origin + window.location.pathname }
     });
-    renderAuthControls(error ? error.message : 'Check your email for a sign-in link.');
+    if (error) {
+      renderAuthControls(error.message);
+    } else {
+      pendingEmail = email;
+      renderCodeEntry(email);
+    }
+  }
+
+  function renderCodeEntry(email, message) {
+    const container = document.getElementById('auth-controls');
+    if (!container) return;
+    container.innerHTML = `
+      <p style="font-size:12px;color:var(--text-mid);margin:8px 0;">Email sent to <strong>${escapeHtml(email)}</strong>. On this device, enter the 6-digit code from the email instead of tapping the link:</p>
+      <input id="auth-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:6px;margin-bottom:8px;" />
+      <button class="btn btn-primary" type="button" style="width:100%;" onclick="AcquireAuth.verifyCode()">Verify Code</button>
+      <button class="btn" type="button" style="width:100%;margin-top:8px;" onclick="AcquireAuth.renderAuthControls()">Back</button>
+      ${message ? `<div style="font-size:12px;color:var(--red);margin-top:6px;">${escapeHtml(message)}</div>` : ''}
+    `;
+  }
+
+  async function verifyCode() {
+    const input = document.getElementById('auth-code-input');
+    const token = input && input.value.trim();
+    if (!token || !pendingEmail) return renderCodeEntry(pendingEmail || '', 'Enter the code from the email.');
+    if (!client) return renderCodeEntry(pendingEmail, 'Supabase is not configured.');
+    const { error } = await client.auth.verifyOtp({ email: pendingEmail, token, type: 'email' });
+    if (error) renderCodeEntry(pendingEmail, error.message);
   }
 
   async function signInWithGoogle() {
@@ -207,6 +234,7 @@
   window.AcquireAuth = {
     init,
     signIn,
+    verifyCode,
     signInWithGoogle,
     signOut,
     saveProfile,
