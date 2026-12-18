@@ -99,9 +99,29 @@
       .subscribe();
   }
 
+  // Render the predicted outcome of the player's own action immediately using
+  // the shared rules engine, then reconcile with the authoritative server
+  // response when it arrives. Prediction is best-effort: if it throws (hidden
+  // information or divergence), the UI simply waits for the server as before.
+  function predictAction(type, payload) {
+    if (!window.AcquireEngine || !S || !S.isOnline || typeof S.viewerSeat !== 'number') return;
+    try {
+      const snapshot = JSON.parse(JSON.stringify(S, (key, value) => value instanceof Set ? [...value] : value));
+      window.AcquireEngine.applyAction(snapshot, snapshot.viewerSeat, { type, payload: payload || {} });
+      // Tiles drawn from the server-side bag are unknown to this client (null);
+      // hide them in the prediction rather than rendering phantom tiles.
+      const me = snapshot.pl[snapshot.viewerSeat];
+      if (me && Array.isArray(me.hand)) me.hand = me.hand.filter(tile => typeof tile === 'number');
+      applyServerView(snapshot, onlineCode, onlineVersion);
+    } catch (error) {
+      // Ignore prediction failure - the server response will render the truth.
+    }
+  }
+
   async function sendAction(type, payload) {
     if (!S || !S.isOnline || !S.gameCode || actionInFlight) return;
     actionInFlight = true;
+    predictAction(type, payload);
     try {
       const response = await AcquireAuth.authFetch(`${API_URL}/api/games/${encodeURIComponent(S.gameCode)}/actions`, {
         method: 'POST',
@@ -114,6 +134,8 @@
         await loadView(S.gameCode);
       } else {
         showError('Move Rejected', error);
+        // Roll back the optimistic prediction with the authoritative state.
+        if (S && S.gameCode) await loadView(S.gameCode);
       }
     } finally {
       actionInFlight = false;

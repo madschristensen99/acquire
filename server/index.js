@@ -81,15 +81,34 @@ async function requireAuth(req, res, next) {
     const token = header.startsWith('Bearer ') ? header.slice(7) : null;
     if (!token) return res.status(401).json({ success: false, error: 'missing_auth_token' });
 
-    const { data, error } = await supabase.auth.getUser(token);
+    // The JWT subject is decoded unverified only to parallelize the profile
+    // fetch; auth is still enforced by the GoTrue validation below.
+    let subject = null;
+    try {
+      subject = JSON.parse(Buffer.from(token.split('.')[1] || '', 'base64url').toString('utf8')).sub || null;
+    } catch (decodeError) {
+      subject = null;
+    }
+    const profileQuery = subject
+      ? supabase.from('profiles').select('*').eq('id', subject).maybeSingle()
+      : Promise.resolve(null);
+
+    const [{ data, error }, profileResult] = await Promise.all([supabase.auth.getUser(token), profileQuery]);
     if (error || !data || !data.user) return res.status(401).json({ success: false, error: 'invalid_auth_token' });
 
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', data.user.id)
-      .maybeSingle();
-    if (profileError) throw profileError;
+    let profile = null;
+    if (profileResult) {
+      if (profileResult.error) throw profileResult.error;
+      profile = profileResult.data;
+    } else {
+      const fallback = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .maybeSingle();
+      if (fallback.error) throw fallback.error;
+      profile = fallback.data;
+    }
 
     req.user = data.user;
     req.profile = profile;
@@ -126,24 +145,18 @@ async function getGameByCode(code) {
 async function getGamePlayers(gameId) {
   const { data: memberships, error } = await supabase
     .from('game_players')
-    .select('game_id,user_id,seat_index,joined_at')
+    .select('game_id,user_id,seat_index,joined_at,profiles(id,username,display_name)')
     .eq('game_id', gameId)
     .order('seat_index', { ascending: true });
   if (error) throw error;
-  if (!memberships.length) return [];
 
-  const ids = memberships.map(member => member.user_id);
-  const { data: profiles, error: profileError } = await supabase
-    .from('profiles')
-    .select('id,username,display_name')
-    .in('id', ids);
-  if (profileError) throw profileError;
-
-  const byId = new Map(profiles.map(profile => [profile.id, profile]));
   return memberships.map(member => ({
-    ...member,
-    username: byId.get(member.user_id)?.username || 'Unknown',
-    displayName: byId.get(member.user_id)?.display_name || byId.get(member.user_id)?.username || 'Unknown'
+    game_id: member.game_id,
+    user_id: member.user_id,
+    seat_index: member.seat_index,
+    joined_at: member.joined_at,
+    username: member.profiles?.username || 'Unknown',
+    displayName: member.profiles?.display_name || member.profiles?.username || 'Unknown'
   }));
 }
 
@@ -403,7 +416,6 @@ app.get('/api/games/:code/view', requireAuth, requireProfile, requireGameMembers
   const state = Engine.normalizeState(row.state);
   res.json({
     success: true,
-    game: await gamePayload(req.game),
     view: Engine.viewerState(state, req.membership.seat_index),
     version: row.version
   });
@@ -455,19 +467,20 @@ app.post('/api/games/:code/actions', requireAuth, requireProfile, requireGameMem
     .eq('id', req.game.id);
   if (gameUpdateError) throw gameUpdateError;
 
-  await supabase.from('game_moves').insert({
+  supabase.from('game_moves').insert({
     game_id: req.game.id,
     user_id: req.user.id,
     version: nextVersion,
     action_type: req.body.type,
     payload: req.body.payload || {}
+  }).then(({ error: moveError }) => {
+    if (moveError) console.warn('Move history insert failed:', moveError.message);
   });
 
   sendTurnNotification(state, req.game.code).catch(error => console.warn('Push notification failed:', error.message));
 
   res.json({
     success: true,
-    game: await gamePayload({ ...req.game, version: nextVersion, current_player_index: state.cp, status: finished ? 'finished' : 'active' }),
     view: Engine.viewerState(state, req.membership.seat_index),
     version: nextVersion
   });
