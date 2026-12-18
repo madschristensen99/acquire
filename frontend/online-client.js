@@ -49,13 +49,31 @@
   }
 
   function applyServerView(view, code, version) {
+    // Capture in-progress interaction state before replacing S. During a
+    // player's own phase nobody else can mutate the game, so selections stay
+    // valid across refreshes and must not be wiped mid-interaction.
+    const prev = {
+      sel, ms, mt, ba,
+      bm: S && S._bm,
+      phase: S && S.phase,
+      cp: typeof S !== 'undefined' && S ? S.cp : -1,
+      cd2: S && S.pm ? S.pm.cd2 : -1,
+      cd: S && S.pm ? S.pm.cd : -1
+    };
     const hydrated = hydrateView(view, code, version);
     S = hydrated;
     gameCode = code;
-    sel = null;
-    ms = 0;
-    mt = 0;
-    ba = {};
+    const yourTurn = S.viewerSeat === S.cp;
+    sel = (S.phase === 'place' && yourTurn && prev.phase === 'place' && prev.cp === S.cp) ? prev.sel : null;
+    const disposing = S.phase === 'dispose' && S.pm && S.pm.cd2 === S.viewerSeat && prev.cd2 === S.pm.cd2 && prev.cd === S.pm.cd;
+    ms = disposing ? prev.ms : 0;
+    mt = disposing ? prev.mt : 0;
+    if (S.phase === 'buy' && yourTurn) {
+      ba = prev.ba || {};
+      if (prev.phase === 'buy' && prev.cp === S.cp) S._bm = prev.bm;
+    } else {
+      ba = {};
+    }
     render();
   }
 

@@ -14,6 +14,17 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192x192.png">
 <link rel="apple-touch-icon" href="./icons/icon-192x192.png">
 <title>ACQUIRE</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Acquire Online">
+<meta property="og:description" content="Play Acquire online with friends — the classic hotel chain board game.">
+<meta property="og:image" content="./og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Acquire Online — play the classic board game with friends">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Acquire Online">
+<meta name="twitter:description" content="Play Acquire online with friends — the classic hotel chain board game.">
+<meta name="twitter:image" content="./og-image.png">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="./vendor/supabase.js"></script>
 <script src="./acquire-engine.js"></script>
@@ -92,7 +103,7 @@ header {
   justify-content: space-between;
   padding: 0 24px;
   height: 48px;
-  border-bottom: 3px solid #10251a;
+  border-bottom: 2px solid rgba(212,181,93,0.72);
 }
 .logo {
   font-family: 'Libre Baskerville', serif;
@@ -208,6 +219,7 @@ header {
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 10px;
   font-weight: 500;
@@ -243,6 +255,11 @@ header {
 .cell.chain-imperial { background: var(--imperial); border-color: var(--imperial); color: var(--imperial-text); font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
 .cell.chain-continental { background: var(--continental); border-color: var(--continental); color: var(--continental-text); font-weight: 700; font-size: 13px; font-family: 'Libre Baskerville', serif; }
 .cell.chain-center { font-size: 20px; font-weight: 700; }
+.chain-mini {
+  position: absolute; right: 2px; bottom: 1px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px; font-weight: 700; line-height: 1; opacity: 0.72;
+}
 
 /* Ownership indicators removed from board - check stock table for ownership info */
 
@@ -617,7 +634,7 @@ header {
   font-weight: 500;
 }
 .setup-box .divider {
-  width: 60px; height: 2px; background: var(--border-dark);
+  width: 60px; height: 2px; background: var(--gold);
   margin: 0 auto 20px;
 }
 .setup-box label {
@@ -667,6 +684,7 @@ header {
 }
 .count-btn:hover { border-color: var(--text); background: #fff; }
 .count-btn.sel { background: var(--bg-header); color: var(--text-inv); border-color: var(--bg-header); }
+.count-btn.online.sel { background: var(--info); border-color: var(--info); }
 .name-fields { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
 .name-fields input {
   background: var(--bg-card); border: 1px solid var(--border-dark);
@@ -674,7 +692,7 @@ header {
   color: var(--text); padding: 8px 14px;
   font-family: 'Source Sans 3', sans-serif; font-size: 14px; text-align: center;
 }
-.name-fields input:focus { outline: none; border-color: var(--text); background: #fff; }
+.name-fields input:focus { outline: 2px solid var(--info); outline-offset: 1px; border-color: var(--text); background: #fff; }
 .name-fields input::placeholder { color: var(--text-light); }
 
 /* Game over */
@@ -895,7 +913,9 @@ summary:focus-visible,
     gap: 8px;
   }
   .hand-tiles { flex-wrap: wrap; }
-  .tile-btn { padding: 7px 10px; font-size: 11px; min-height: 38px; }
+  .tile-btn { padding: 8px 11px; font-size: 12px; min-width: 42px; min-height: 42px; }
+  .chain-mini { font-size: 6px; }
+  .buy-ctrl button { width: 36px; height: 36px; font-size: 16px; }
   .modal { min-width: 0; width: calc(100vw - 32px); max-width: 420px; max-height: 85vh; padding: 18px; }
   .modal h2 { font-size: 16px; }
   .chain-grid { grid-template-columns: 1fr; }
@@ -1307,7 +1327,7 @@ function rSetup(){
       </svg>
       Local
     </button>
-    <button class="count-btn ${gameMode==='online'?'sel':''}" onclick="setGameMode('online')" style="display:flex;align-items:center;justify-content:center;gap:6px;">
+    <button class="count-btn online ${gameMode==='online'?'sel':''}" onclick="setGameMode('online')" style="display:flex;align-items:center;justify-content:center;gap:6px;">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="10"/>
         <line x1="2" y1="12" x2="22" y2="12"/>
@@ -1931,7 +1951,7 @@ function render(){
   
   const p=S.pl[S.cp];
   const showHand=!S.isOnline||S.viewerSeat===S.cp;
-  app.innerHTML=`<header><div class="logo" role="button" tabindex="0" aria-label="Return to setup" onclick="newGameClick()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();newGameClick();}" style="cursor:pointer;">Acquire</div><div class="header-right"><span class="tiles-remaining">${S.bag.length} tiles remaining</span>${canEnd()&&S.phase==='buy'&&showHand&&!S.endDeclared?'<button class="btn-end" onclick="doEnd()">Declare End</button>':''}<button onclick="newGameClick()" title="Back to menu">&larr; Menu</button><button onclick="rules()">Rules</button></div></header>
+  app.innerHTML=`<header><div class="logo" role="button" tabindex="0" aria-label="Return to setup" onclick="newGameClick()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();newGameClick();}" style="cursor:pointer;">Acquire</div><div class="header-right"><span class="tiles-remaining">${S.bag.length} tiles remaining</span>${canEnd()&&S.phase==='buy'&&showHand&&!S.endDeclared?'<button class="btn-end" onclick="confirmEnd()">Declare End</button>':''}<button onclick="newGameClick()" title="Back to menu">&larr; Menu</button><button onclick="rules()">Rules</button></div></header>
 <div class="status-bar"><div class="turn">${cpn()}</div><div class="message">${S.msg}</div><div class="phase-tag">${S.phase==='place'?'Place Tile':S.phase==='buy'?'Buy Stock':S.phase}</div></div>
 <div class="game-layout"><div class="main-col"><div class="board-area"><div class="board-frame"><div class="board" role="grid" aria-label="Acquire board">${rBoard()}</div></div></div>
 <div class="hand-bar"><div class="hand-tiles"><span class="hand-label">Hand</span>${showHand?p.hand.map(t=>{const d=dead(t),s2=sel===t;return`<button class="tile-btn ${s2?'selected':''} ${d?'dead':''}" onclick="${d?'':'selTile('+t+')'}">${tl(t)}</button>`;}).join(''):'<span class="hint-text">Waiting for '+p.name+'</span>'}</div>
@@ -1971,7 +1991,7 @@ function rBoard(){
     else if(v&&v!=='placed'){
       c+=` placed chain-${v}`;
       stateLabel=`${CL[v]} chain`;
-      if(centerTiles.has(i)){label=CLetter[v];c+=' chain-center';}else{label='';}
+      if(centerTiles.has(i)){label=CLetter[v];c+=' chain-center';}else{label=`<span class="chain-mini">${CLetter[v]}</span>`;}
     }
     const playable=S.phase==='place'&&v===null&&ph.includes(i)&&!dead(i);
     if(playable)c+=' playable';
@@ -1989,7 +2009,7 @@ function rStocks(){
   const cp=S.pl[S.cp];
   let rows='';
   tiers.forEach((tier,ti)=>{
-    rows+=`<tr><td colspan="4" style="padding:${ti>0?'6px':'2px'} 0 2px;font-size:10px;font-weight:700;color:var(--text-light);letter-spacing:1px;text-transform:uppercase;border-bottom:none;">${tier.label} <span style="font-weight:500;text-transform:none;letter-spacing:0;">- $${PT[ti][0]} base</span></td></tr>`;
+    rows+=`<tr><td colspan="4" style="padding:${ti>0?'6px':'2px'} 0 2px;font-size:10px;font-weight:700;color:var(--text-light);letter-spacing:1px;text-transform:uppercase;border-bottom:none;">${tier.label} <span style="font-weight:500;text-transform:none;letter-spacing:0;">- $${PT[CT[tier.chains[0]]][0]} base</span></td></tr>`;
     tier.chains.forEach(c=>{
       const a=S.ca[c],s=cs(c),pr=a?sp(c,s):0,sf=safe(c);
       const owned=cp.stocks[c]||0;
@@ -2024,7 +2044,7 @@ function rModal(){
 function rBuy(){
   const p=S.pl[S.cp],ch=acC().filter(c=>S.sb[c]>0);let tc=0,tn=0;
   ch.forEach(c=>{const a=ba[c]||0;tc+=a*sp(c,cs(c));tn+=a;});
-  return`<div class="modal-overlay" onclick="if(event.target===event.currentTarget)clBuyA()"><div class="modal" role="dialog" aria-modal="true"><h2>Buy Shares</h2><p>Up to <strong>3 shares</strong> total. Cash: <strong>$${p.cash.toLocaleString()}</strong></p>${!ch.length?'<p style="color:var(--text-light)">No shares available.</p>':''}${ch.map(c=>{const pr=sp(c,cs(c)),a=ba[c]||0,mx=Math.min(3-tn+a,S.sb[c],Math.floor((p.cash-tc+a*pr)/pr));return`<div class="buy-row"><div class="buy-info"><span class="chain-swatch" style="background:var(--${c});color:var(--${c}-text)">${CLetter[c]}</span><div><div>${CL[c]}</div><div style="font-size:9px;font-weight:500;color:var(--text-light)">${CTierLabel[CT[c]]}</div></div><span class="buy-price">$${pr}</span></div><div class="buy-ctrl"><button type="button" onclick="adjB('${c}',-1)" ${a<=0?'disabled':''}>−</button><span class="buy-cnt">${a}</span><button type="button" onclick="adjB('${c}',1)" ${a>=mx?'disabled':''}>+</button></div></div>`;}).join('')}<div class="buy-total">${tn}/3 shares · $${tc.toLocaleString()}</div><div class="modal-actions"><button type="button" class="btn" onclick="skipBuy()">Pass</button><button type="button" class="btn btn-primary" onclick="confBuy()" ${tn===0?'disabled':''}>Buy</button></div></div></div>`;
+  return`<div class="modal-overlay" onclick="if(event.target===event.currentTarget)clBuyA()"><div class="modal" role="dialog" aria-modal="true"><h2>Buy Shares</h2><p>Up to <strong>3 shares</strong> total. Cash: <strong>$${p.cash.toLocaleString()}</strong></p>${!ch.length?'<p style="color:var(--text-light)">No shares available.</p>':''}${ch.map(c=>{const pr=sp(c,cs(c)),a=ba[c]||0,mx=Math.min(3-tn+a,S.sb[c],Math.floor((p.cash-tc+a*pr)/pr));return`<div class="buy-row"><div class="buy-info"><span class="chain-swatch" style="background:var(--${c});color:var(--${c}-text)">${CLetter[c]}</span><div><div>${CL[c]}</div><div style="font-size:9px;font-weight:500;color:var(--text-light)">${CTierLabel[CT[c]]}</div></div><span class="buy-price">$${pr}</span></div><div class="buy-ctrl"><button type="button" aria-label="Remove one ${CL[c]} share" onclick="adjB('${c}',-1)" ${a<=0?'disabled':''}>−</button><span class="buy-cnt">${a}</span><button type="button" aria-label="Add one ${CL[c]} share" onclick="adjB('${c}',1)" ${a>=mx?'disabled':''}>+</button></div></div>`;}).join('')}<div class="buy-total">${tn}/3 shares · $${tc.toLocaleString()}</div><div class="modal-actions"><button type="button" class="btn" onclick="skipBuy()">Pass</button><button type="button" class="btn btn-primary" onclick="confBuy()" ${tn===0?'disabled':''}>Buy</button></div></div></div>`;
 }
 
 function rDisp(){
@@ -2116,6 +2136,12 @@ window.quickDisp=function(action){
   render();
 };
 window.confDisp=function(){subDisp(ms,mt);ms=0;mt=0;render();};
+window.confirmEnd=function(){
+  showModal('Declare End?', 'This declares the end of the game. You will finish this turn, then final bonuses and share liquidation will be resolved.', [
+    {label: 'Cancel', primary: false},
+    {label: 'Declare End', primary: true, onClick: 'doEnd()'}
+  ]);
+};
 window.doEnd=function(){declareEnd();render();};
 window.newGameClick=function(){
   console.log('🔄 newGameClick called - clearing gameCode');

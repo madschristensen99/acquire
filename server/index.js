@@ -202,11 +202,16 @@ async function requireGameMembership(req, res, next) {
   }
 }
 
+function attentionTarget(state) {
+  if (!state) return null;
+  if (state.phase === 'dispose' && state.pm) return state.pm.cd2;
+  return state.cp;
+}
+
 async function sendTurnNotification(state, gameCode) {
   if (!vapidKeys.publicKey || !vapidKeys.privateKey || !state || state.phase === 'over') return;
 
-  let targetSeat = state.cp;
-  if (state.phase === 'dispose' && state.pm) targetSeat = state.pm.cd2;
+  const targetSeat = attentionTarget(state);
   const player = state.pl[targetSeat];
   if (!player || !player.id) return;
 
@@ -431,6 +436,7 @@ app.post('/api/games/:code/actions', requireAuth, requireProfile, requireGameMem
   }
 
   const state = Engine.normalizeState(row.state);
+  const previousTarget = attentionTarget(state);
   try {
     Engine.applyAction(state, req.membership.seat_index, { type: req.body.type, payload: req.body.payload || {} });
   } catch (error) {
@@ -477,7 +483,11 @@ app.post('/api/games/:code/actions', requireAuth, requireProfile, requireGameMem
     if (moveError) console.warn('Move history insert failed:', moveError.message);
   });
 
-  sendTurnNotification(state, req.game.code).catch(error => console.warn('Push notification failed:', error.message));
+  // Only notify when responsibility passes to a different player; mid-turn
+  // steps for the same player (place, found, buy) must not spam them.
+  if (attentionTarget(state) !== previousTarget) {
+    sendTurnNotification(state, req.game.code).catch(error => console.warn('Push notification failed:', error.message));
+  }
 
   res.json({
     success: true,

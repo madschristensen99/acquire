@@ -119,6 +119,11 @@ self.addEventListener('push', (event) => {
   };
 
   event.waitUntil((async () => {
+    // If the player is already inside the app looking at it, a push is noise.
+    try {
+      const clientList = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (clientList.some(client => client.visibilityState === 'visible')) return;
+    } catch (visibilityError) {}
     // Best-effort app-icon badge (supported on iOS 16.4+ PWAs and Chromium).
     try {
       if (self.navigator && typeof self.navigator.setAppBadge === 'function') {
