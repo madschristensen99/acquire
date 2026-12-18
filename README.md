@@ -71,6 +71,23 @@ For production, copy the generated keys into your host's environment variables a
 npm run generate-vapid
 ```
 
+### Optional: Google sign-in
+
+Email magic links work without extra OAuth configuration. To enable Google:
+
+1. In Google Cloud Console, create/configure an OAuth consent screen.
+2. Create a Web OAuth client.
+3. Add this authorized redirect URI:
+
+```text
+https://your-project-ref.supabase.co/auth/v1/callback
+```
+
+4. Copy the Google Client ID and Client Secret into Supabase → Authentication → Providers → Google.
+5. Enable the Google provider.
+
+The application already includes a Google sign-in button; it becomes functional once the provider is configured.
+
 ### 3. Run
 
 ```bash

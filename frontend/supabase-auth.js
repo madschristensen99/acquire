@@ -56,6 +56,7 @@
     container.innerHTML = `
       <input id="auth-email-input" type="email" placeholder="Email address" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:6px;margin-bottom:8px;" />
       <button class="btn btn-primary" type="button" style="width:100%;" onclick="AcquireAuth.signIn()">Email Me a Sign-in Link</button>
+      <button class="btn" type="button" style="width:100%;margin-top:8px;" onclick="AcquireAuth.signInWithGoogle()">Sign in with Google</button>
       ${message ? `<div style="font-size:12px;color:var(--text-mid);margin-top:6px;">${escapeHtml(message)}</div>` : ''}
     `;
   }
@@ -144,6 +145,15 @@
     renderAuthControls(error ? error.message : 'Check your email for a sign-in link.');
   }
 
+  async function signInWithGoogle() {
+    if (!client) return renderAuthControls('Supabase is not configured.');
+    const { error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) renderAuthControls(error.message);
+  }
+
   async function saveProfile() {
     const input = document.getElementById('username-input');
     const username = input && input.value.trim();
@@ -197,6 +207,7 @@
   window.AcquireAuth = {
     init,
     signIn,
+    signInWithGoogle,
     signOut,
     saveProfile,
     authFetch,
