@@ -1043,7 +1043,8 @@ function startMerge(t,cl,ap){
   else{S.phase='mergeWin';S.msg='Tied chains - choose the surviving chain.';S.pm.tw=w;}
 }
 function pickWin(c){const m=S.pm;m.w=c;m.df=m.cl.filter(x=>x!==c);m.df.sort((a,b)=>cs(b)-cs(a));m.tw=null;startDR();}
-function startDR(){const m=S.pm;if(m.cd>=m.df.length){finMerge();return;}payB(m.df[m.cd]);m.cd2=S.cp;m.dp=[S.cp];promptDisp();}
+function pickNextDisposer(){const m=S.pm,dc=m.df[m.cd];let best=-1,bestShares=0;for(let k=0;k<S.pl.length;k++){const idx=(S.cp+k)%S.pl.length;if(m.dp.includes(idx))continue;const sh=S.pl[idx].stocks[dc];if(sh>bestShares){bestShares=sh;best=idx;}}return best;}
+function startDR(){const m=S.pm;if(m.cd>=m.df.length){finMerge();return;}payB(m.df[m.cd]);m.dp=[];advDisp();}
 function payB(c){
   const s=cs(c),maj=majB(c,s),min=minB(c,s);
   let h=S.pl.map((p,i)=>({i,s:p.stocks[c]})).filter(x=>x.s>0);h.sort((a,b)=>b.s-a.s);
@@ -1064,8 +1065,8 @@ function subDisp(sell,trade){
   if(trade>0){p.stocks[dc]-=trade*2;S.sb[dc]+=trade*2;p.stocks[m.w]+=trade;S.sb[m.w]-=trade;log(`${p.name} traded ${trade*2} ${CL[dc]} for ${trade} ${CL[m.w]}.`);}
   const k=p.stocks[dc];if(k>0)log(`${p.name} held ${k} ${CL[dc]}.`);advDisp();}
 function advDisp(){
-  const m=S.pm;let n=(m.cd2+1)%S.pl.length,ck=0;
-  while(ck<S.pl.length){if(S.pl[n].stocks[m.df[m.cd]]>0&&!m.dp.includes(n)){m.cd2=n;m.dp.push(n);promptDisp();return;}n=(n+1)%S.pl.length;ck++;}
+  const m=S.pm;const pick=pickNextDisposer();
+  if(pick!==-1){m.cd2=pick;m.dp.push(pick);promptDisp();return;}
   m.cd++;if(m.cd<m.df.length){m.dp=[];startDR();}else finMerge();}
 function finMerge(){
   const m=S.pm,w=m.w;

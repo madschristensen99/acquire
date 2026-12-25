@@ -277,6 +277,26 @@
     return state;
   }
 
+  // Disposal order: descending by shares held in the defunct chain, since
+  // the survivor's stock supply is limited and larger holders should get
+  // first access to trades. Ties break clockwise from the merger player.
+  function pickNextDisposer(state) {
+    const merger = state.pm;
+    const defunct = merger.df[merger.cd];
+    let best = -1;
+    let bestShares = 0;
+    for (let k = 0; k < state.pl.length; k++) {
+      const idx = (state.cp + k) % state.pl.length;
+      if (merger.dp.includes(idx)) continue;
+      const shares = state.pl[idx].stocks[defunct];
+      if (shares > bestShares) {
+        bestShares = shares;
+        best = idx;
+      }
+    }
+    return best;
+  }
+
   function startDisposalRound(state) {
     const merger = state.pm;
     if (!merger) return;
@@ -285,9 +305,8 @@
       return;
     }
     payBonuses(state, merger.df[merger.cd]);
-    merger.cd2 = state.cp;
-    merger.dp = [state.cp];
-    promptDisposal(state);
+    merger.dp = [];
+    advanceDisposal(state);
   }
 
   function payBonuses(state, chain) {
@@ -381,17 +400,12 @@
 
   function advanceDisposal(state) {
     const merger = state.pm;
-    let next = (merger.cd2 + 1) % state.pl.length;
-    let checked = 0;
-    while (checked < state.pl.length) {
-      if (state.pl[next].stocks[merger.df[merger.cd]] > 0 && !merger.dp.includes(next)) {
-        merger.cd2 = next;
-        merger.dp.push(next);
-        promptDisposal(state);
-        return;
-      }
-      next = (next + 1) % state.pl.length;
-      checked++;
+    const pick = pickNextDisposer(state);
+    if (pick !== -1) {
+      merger.cd2 = pick;
+      merger.dp.push(pick);
+      promptDisposal(state);
+      return;
     }
     merger.cd++;
     if (merger.cd < merger.df.length) {
