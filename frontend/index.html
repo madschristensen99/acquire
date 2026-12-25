@@ -229,9 +229,14 @@ header {
   user-select: none;
 }
 .cell.placed {
-  background: #c7bda7;
-  border-color: #aa9f88;
+  background: #fdfcf8;
+  border-color: #c9c0aa;
   color: var(--text-mid);
+}
+.cell.ghost {
+  background: transparent;
+  border: 1px dashed var(--border-dark);
+  color: var(--text-light);
 }
 .cell.playable {
   background: #fff8e8;
@@ -1971,6 +1976,7 @@ window.boardKey=function(event,idx){
 
 function rBoard(){
   let h='';const ph=S.pl[S.cp].hand;
+  const vh=S.isOnline&&typeof S.viewerSeat==='number'?S.pl[S.viewerSeat].hand:ph;
   // Find center tile for each active chain
   const centerTiles=new Set();
   CHAINS.forEach(c=>{
@@ -1995,6 +2001,7 @@ function rBoard(){
     }
     const playable=S.phase==='place'&&v===null&&ph.includes(i)&&!dead(i);
     if(playable)c+=' playable';
+    else if(v===null&&vh.includes(i)&&!dead(i))c+=' ghost';
     h+=`<div class="${c}" role="gridcell" aria-label="${tl(i)} ${stateLabel}${playable?', playable':''}" ${playable?`tabindex="0" onkeydown="boardKey(event,${i})"`:''} onclick="clickC(${i})">${label}</div>`;
   }
   return h;
