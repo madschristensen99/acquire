@@ -165,7 +165,7 @@ async function gamePayload(game) {
   return {
     id: game.id,
     code: game.code,
-    host: players.find(player => player.seat_index === 0)?.username || null,
+    host: players.find(player => player.user_id === game.host_id)?.username || players[0]?.username || null,
     hostId: game.host_id,
     status: game.status,
     maxPlayers: game.max_players,
@@ -393,7 +393,15 @@ app.post('/api/games/:code/start', requireAuth, requireProfile, requireGameMembe
   if (game.status !== 'lobby') return res.status(409).json({ success: false, error: 'game_already_started' });
   if (req.gamePlayers.length < 2) return res.status(409).json({ success: false, error: 'not_enough_players' });
 
-  const state = Engine.createGame(req.gamePlayers.map(player => ({ id: player.user_id, name: player.username })));
+  // Randomize seating so turn order isn't just join order. The shuffled
+  // order lives in state.pl; seats are resolved from player ids in state.
+  const shuffled = [...req.gamePlayers];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  const state = Engine.createGame(shuffled.map(player => ({ id: player.user_id, name: player.username })));
   const version = game.version + 1;
   state.version = version;
 
@@ -417,7 +425,8 @@ app.post('/api/games/:code/start', requireAuth, requireProfile, requireGameMembe
   const updated = await getGameByCode(game.code);
   sendTurnNotification(state, game.code).catch(error => console.warn('Push notification failed:', error.message));
 
-  res.json({ success: true, game: await gamePayload(updated), view: Engine.viewerState(state, req.membership.seat_index), version });
+  const hostSeat = shuffled.findIndex(player => player.user_id === req.user.id);
+  res.json({ success: true, game: await gamePayload(updated), view: Engine.viewerState(state, hostSeat), version });
 }));
 
 async function loadAuthoritativeState(gameId) {
@@ -430,13 +439,20 @@ async function loadAuthoritativeState(gameId) {
   return data;
 }
 
+// A player's seat is their position in state.pl, which is shuffled at game
+// start. game_players.seat_index only reflects lobby join order, so always
+// resolve seats from the state itself.
+function seatForUser(state, userId) {
+  return (state.pl || []).findIndex(player => player.id === userId);
+}
+
 app.get('/api/games/:code/view', requireAuth, requireProfile, requireGameMembership, asyncRoute(async (req, res) => {
   const row = await loadAuthoritativeState(req.game.id);
   if (!row) return res.status(409).json({ success: false, error: 'game_not_started' });
   const state = Engine.normalizeState(row.state);
   res.json({
     success: true,
-    view: Engine.viewerState(state, req.membership.seat_index),
+    view: Engine.viewerState(state, seatForUser(state, req.user.id)),
     version: row.version
   });
 }));
@@ -453,7 +469,7 @@ app.post('/api/games/:code/actions', requireAuth, requireProfile, requireGameMem
   const state = Engine.normalizeState(row.state);
   const previousTarget = attentionTarget(state);
   try {
-    Engine.applyAction(state, req.membership.seat_index, { type: req.body.type, payload: req.body.payload || {} });
+    Engine.applyAction(state, seatForUser(state, req.user.id), { type: req.body.type, payload: req.body.payload || {} });
   } catch (error) {
     if (error instanceof Engine.GameError) {
       return res.status(422).json({ success: false, error: error.code, message: error.message });
@@ -507,7 +523,7 @@ app.post('/api/games/:code/actions', requireAuth, requireProfile, requireGameMem
 
   res.json({
     success: true,
-    view: Engine.viewerState(state, req.membership.seat_index),
+    view: Engine.viewerState(state, seatForUser(state, req.user.id)),
     version: nextVersion
   });
 }));
