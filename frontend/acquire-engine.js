@@ -531,20 +531,31 @@
       player.hand.sort((a, b) => a - b);
     }
 
-    for (let skipped = 0; skipped < state.pl.length; skipped++) {
-      state.cp = (state.cp + 1) % state.pl.length;
-      state.phase = 'place';
-      state.msg = 'Place a tile.';
-
-      const nextPlayer = currentPlayer(state);
-      if (nextPlayer.hand.some(tile => !isUnplayableNow(state, tile))) return;
-
-      if (nextPlayer.hand.length === 0) addLog(state, `${nextPlayer.name} has no tiles and is skipped.`);
-      else addLog(state, `${nextPlayer.name} has no playable tiles and is skipped.`);
+    // Determine whether the game can still progress. If no player can place,
+    // the only escape is a dead-tile exchange drawing fresh tiles — so unless
+    // someone holds dead tiles and the bag is non-empty, the game is over.
+    const canAnyonePlace = state.pl.some(p => p.hand.some(tile => !isUnplayableNow(state, tile)));
+    if (!canAnyonePlace) {
+      const escapePossible = state.bag.length > 0 && state.pl.some(p => p.hand.some(tile => isDeadTile(state, tile)));
+      if (!escapePossible) {
+        endGame(state);
+        return;
+      }
     }
 
-    // No player can make a placement. Liquidate rather than soft-locking the game.
-    endGame(state);
+    state.cp = (state.cp + 1) % state.pl.length;
+    const nextPlayer = currentPlayer(state);
+    if (nextPlayer.hand.some(tile => !isUnplayableNow(state, tile))) {
+      state.phase = 'place';
+      state.msg = 'Place a tile.';
+      return;
+    }
+
+    // No playable tile: placement is skipped, but per the official rules the
+    // player still buys stock (and exchanges dead tiles at end of turn).
+    if (nextPlayer.hand.length === 0) addLog(state, `${nextPlayer.name} has no tiles and cannot place.`);
+    else addLog(state, `${nextPlayer.name} has no playable tiles and skips placement.`);
+    moveToBuyPhase(state);
   }
 
   function declareGameEnd(state, playerIndex) {

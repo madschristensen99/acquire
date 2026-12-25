@@ -1135,17 +1135,22 @@ async function saveGameState() {
 
 function endTurn(){
   if(S.endDeclared){endGame();return;}
+  if(acC().some(c=>cs(c)>=41)){log('A chain reached 41 tiles. The game ends automatically.');endGame();return;}
   const p=S.pl[S.cp];while(p.hand.length<6&&S.bag.length>0)p.hand.push(S.bag.pop());p.hand.sort((a,b)=>a-b);
   let rp=true;while(rp){rp=false;for(let i=p.hand.length-1;i>=0;i--)if(dead(p.hand[i])){p.hand.splice(i,1);if(S.bag.length>0){p.hand.push(S.bag.pop());rp=true;}}p.hand.sort((a,b)=>a-b);}
-  let hasNextPlayer=false;
-  for(let skipped=0;skipped<S.pl.length;skipped++){
-    S.cp=(S.cp+1)%S.pl.length;S.phase='place';S.msg='Place a tile.';
-    const next=S.pl[S.cp];
-    if(next.hand.some(t=>!unplayableNow(t))){hasNextPlayer=true;break;}
-    if(next.hand.length===0)log(`${next.name} has no tiles and is skipped.`);
-    else log(`${next.name} has no playable tiles and is skipped.`);
+  const canAnyonePlace=S.pl.some(pp=>pp.hand.some(t=>!unplayableNow(t)));
+  if(!canAnyonePlace){
+    const escapePossible=S.bag.length>0&&S.pl.some(pp=>pp.hand.some(t=>dead(t)));
+    if(!escapePossible){endGame();return;}
   }
-  if(!hasNextPlayer){endGame();return;}
+  S.cp=(S.cp+1)%S.pl.length;
+  const next=S.pl[S.cp];
+  if(next.hand.some(t=>!unplayableNow(t))){S.phase='place';S.msg='Place a tile.';}
+  else{
+    if(next.hand.length===0)log(`${next.name} has no tiles and cannot place.`);
+    else log(`${next.name} has no playable tiles and skips placement.`);
+    toBuy();
+  }
   
   // Save game state after turn ends
   if (S.isOnline) {
