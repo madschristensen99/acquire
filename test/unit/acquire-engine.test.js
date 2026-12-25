@@ -44,7 +44,7 @@ test('rejects tile placement by the wrong player', () => {
 test('places a legal tile and advances to buy or next turn', () => {
   const state = Engine.createGame([{ name: 'Alice' }, { name: 'Bob' }]);
   const seat = state.cp;
-  const tile = state.pl[seat].hand.find(candidate => state.board[candidate] === null && !Engine.isDeadTile(state, candidate));
+  const tile = state.pl[seat].hand.find(candidate => state.board[candidate] === null && !Engine.isUnplayableNow(state, candidate));
   assert.notStrictEqual(tile, undefined);
   Engine.placeTile(state, seat, tile);
   assert.ok(['buy', 'found', 'mergeWin', 'place', 'over'].includes(state.phase));
@@ -130,7 +130,7 @@ test('simulated games progress without soft-locking', () => {
     while (state.phase !== 'over' && steps < 1000) {
       if (state.phase === 'place') {
         const player = state.pl[state.cp];
-        const playable = player.hand.filter(tile => state.board[tile] === null && !Engine.isDeadTile(state, tile));
+        const playable = player.hand.filter(tile => state.board[tile] === null && !Engine.isUnplayableNow(state, tile));
         assert.ok(playable.length > 0, `expected playable tile in seed ${seed}`);
         Engine.placeTile(state, state.cp, playable[0]);
       } else if (state.phase === 'found') {

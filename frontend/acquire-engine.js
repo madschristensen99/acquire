@@ -92,10 +92,19 @@
     return { chains: [...chains], placed };
   }
 
+  // Permanently dead: merges two safe chains. These can never be played and
+  // are exchanged at end of turn. A tile that would found an 8th chain is
+  // NOT dead — it is only temporarily unplayable and must be kept.
   function isDeadTile(state, index) {
     const neighbors = analyzeNeighbors(state, index);
-    const safeNeighborCount = neighbors.chains.filter(chain => isSafe(state, chain)).length;
-    if (safeNeighborCount >= 2) return true;
+    return neighbors.chains.filter(chain => isSafe(state, chain)).length >= 2;
+  }
+
+  // True when the tile cannot legally be placed right now: either dead, or
+  // it would have to found a chain while all seven chains are active.
+  function isUnplayableNow(state, index) {
+    if (isDeadTile(state, index)) return true;
+    const neighbors = analyzeNeighbors(state, index);
     return neighbors.chains.length === 0 && neighbors.placed.length > 0 && availableChains(state).length === 0;
   }
 
@@ -202,7 +211,8 @@
     const player = state.pl[playerIndex];
     const handIndex = player.hand.indexOf(tile);
     assertAction(handIndex !== -1, 'That tile is not in your hand', 'tile_not_in_hand');
-    assertAction(!isDeadTile(state, tile), 'That tile is temporarily unplayable', 'dead_tile');
+    assertAction(!isDeadTile(state, tile), 'That tile can never be played (it would merge two safe chains)', 'dead_tile');
+    assertAction(!isUnplayableNow(state, tile), 'That tile cannot be played right now: no chain is available to found', 'tile_unplayable_now');
 
     player.hand.splice(handIndex, 1);
     const neighbors = analyzeNeighbors(state, tile);
@@ -527,7 +537,7 @@
       state.msg = 'Place a tile.';
 
       const nextPlayer = currentPlayer(state);
-      if (nextPlayer.hand.some(tile => !isDeadTile(state, tile))) return;
+      if (nextPlayer.hand.some(tile => !isUnplayableNow(state, tile))) return;
 
       if (nextPlayer.hand.length === 0) addLog(state, `${nextPlayer.name} has no tiles and is skipped.`);
       else addLog(state, `${nextPlayer.name} has no playable tiles and is skipped.`);
@@ -640,6 +650,7 @@
     activeChains,
     availableChains,
     isDeadTile,
+    isUnplayableNow,
     canEndGame,
     adjacent,
     tileLabel
