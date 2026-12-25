@@ -1949,13 +1949,13 @@ function startGameStatePolling() {
 function render(){
   if(!S){rSetup();return;}if(S.phase==='over'){rOver();return;}
   
-  const p=S.pl[S.cp];
-  const showHand=!S.isOnline||S.viewerSeat===S.cp;
-  app.innerHTML=`<header><div class="logo" role="button" tabindex="0" aria-label="Return to setup" onclick="newGameClick()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();newGameClick();}" style="cursor:pointer;">Acquire</div><div class="header-right"><span class="tiles-remaining">${S.bag.length} tiles remaining</span>${canEnd()&&S.phase==='buy'&&showHand&&!S.endDeclared?'<button class="btn-end" onclick="confirmEnd()">Declare End</button>':''}<button onclick="newGameClick()" title="Back to menu">&larr; Menu</button><button onclick="rules()">Rules</button></div></header>
+  const p=S.isOnline&&typeof S.viewerSeat==='number'?S.pl[S.viewerSeat]:S.pl[S.cp];
+  const canPlay=!S.isOnline||S.viewerSeat===S.cp;
+  app.innerHTML=`<header><div class="logo" role="button" tabindex="0" aria-label="Return to setup" onclick="newGameClick()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();newGameClick();}" style="cursor:pointer;">Acquire</div><div class="header-right"><span class="tiles-remaining">${S.bag.length} tiles remaining</span>${canEnd()&&S.phase==='buy'&&canPlay&&!S.endDeclared?'<button class="btn-end" onclick="confirmEnd()">Declare End</button>':''}<button onclick="newGameClick()" title="Back to menu">&larr; Menu</button><button onclick="rules()">Rules</button></div></header>
 <div class="status-bar"><div class="turn">${cpn()}</div><div class="message">${S.msg}</div><div class="phase-tag">${S.phase==='place'?'Place Tile':S.phase==='buy'?'Buy Stock':S.phase}</div></div>
 <div class="game-layout"><div class="main-col"><div class="board-area"><div class="board-frame"><div class="board" role="grid" aria-label="Acquire board">${rBoard()}</div></div></div>
-<div class="hand-bar"><div class="hand-tiles"><span class="hand-label">Hand</span>${showHand?p.hand.map(t=>{const d=dead(t),s2=sel===t;return`<button class="tile-btn ${s2?'selected':''} ${d?'dead':''}" onclick="${d?'':'selTile('+t+')'}">${tl(t)}</button>`;}).join(''):'<span class="hint-text">Waiting for '+p.name+'</span>'}</div>
-<div class="hand-actions">${S.phase==='place'?'<span class="hint-text">Select a tile to place</span>':''}${S.phase==='buy'&&!S._bm&&showHand?`<button class="btn btn-primary" onclick="openBuy()">Buy Shares</button><button class="btn" onclick="skipBuy()">Pass</button>`:''}</div></div></div>
+<div class="hand-bar"><div class="hand-tiles"><span class="hand-label">Hand</span>${p.hand.map(t=>{const d=dead(t),s2=sel===t,off=!canPlay||d;return`<button class="tile-btn ${s2?'selected':''} ${d?'dead':''}" ${off?'disabled':`onclick="selTile(${t})"`}>${tl(t)}</button>`;}).join('')}</div>
+<div class="hand-actions">${S.phase==='place'?'<span class="hint-text">Select a tile to place</span>':''}${S.phase==='buy'&&!S._bm&&canPlay?`<button class="btn btn-primary" onclick="openBuy()">Buy Shares</button><button class="btn" onclick="skipBuy()">Pass</button>`:''}</div></div></div>
 <div class="sidebar"><div class="sb-section"><div class="sb-title">Stock Market</div>${rStocks()}</div>
 <div class="sb-section"><div class="sb-title">Players</div>${S.pl.map((p2,i)=>rPlr(p2,i)).join('')}</div>
 <div class="sb-section" style="border-bottom:none;padding-bottom:4px;"><div class="sb-title">Log</div></div>
