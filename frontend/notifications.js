@@ -101,6 +101,8 @@ async function syncNotificationState() {
   return true;
 }
 
+
+
 (function watchNotificationSetup() {
   let attempts = 0;
   const timer = setInterval(async () => {
