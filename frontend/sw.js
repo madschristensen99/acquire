@@ -98,24 +98,15 @@ self.addEventListener('push', (event) => {
     }
   }
 
+  // Keep options minimal: iOS Safari does not support actions,
+  // requireInteraction, or vibrate, and including them can silently break
+  // web push display entirely.
   const options = {
     body: data.body,
     icon: data.icon,
     badge: data.badge,
     tag: data.tag,
-    requireInteraction: data.requireInteraction,
-    vibrate: [200, 100, 200],
-    data: data.data,
-    actions: [
-      {
-        action: 'open',
-        title: 'Play Now'
-      },
-      {
-        action: 'close',
-        title: 'Dismiss'
-      }
-    ]
+    data: data.data
   };
 
   event.waitUntil((async () => {
