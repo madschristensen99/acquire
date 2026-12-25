@@ -219,7 +219,15 @@ async function sendTurnNotification(state, gameCode) {
     .from('push_subscriptions')
     .select('*')
     .eq('user_id', player.id);
-  if (error || !subscriptions || !subscriptions.length) return;
+  if (error) {
+    console.warn(`Push lookup error for ${player.name}:`, error.message);
+    return;
+  }
+  if (!subscriptions || !subscriptions.length) {
+    console.log(`Push: turn passed to ${player.name} but they have no subscriptions`);
+    return;
+  }
+  console.log(`Push: notifying ${player.name} (${subscriptions.length} subscription(s), game ${gameCode})`);
 
   const payload = JSON.stringify({
     title: state.phase === 'dispose' ? 'Acquire - Merger Decision' : 'Acquire - Your Turn!',
@@ -230,10 +238,17 @@ async function sendTurnNotification(state, gameCode) {
     data: { url: gameCode ? `/?join=${gameCode}` : '/' }
   });
 
-  await Promise.allSettled(subscriptions.map(subscription => webpush.sendNotification({
+  const results = await Promise.allSettled(subscriptions.map(subscription => webpush.sendNotification({
     endpoint: subscription.endpoint,
     keys: subscription.keys
   }, payload)));
+  results.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      console.warn(`Push send failed for ${player.name} sub ${index + 1}:`, result.reason && (result.reason.statusCode + ' ' + result.reason.message));
+    } else {
+      console.log(`Push sent to ${player.name} sub ${index + 1}: status ${result.value && result.value.statusCode}`);
+    }
+  });
 }
 
 app.get('/api/public-config', (req, res) => {
@@ -486,6 +501,7 @@ app.post('/api/games/:code/actions', requireAuth, requireProfile, requireGameMem
   // Only notify when responsibility passes to a different player; mid-turn
   // steps for the same player (place, found, buy) must not spam them.
   if (attentionTarget(state) !== previousTarget) {
+    console.log(`Push: target changed ${previousTarget} -> ${attentionTarget(state)} in game ${req.game.code} phase ${state.phase}`);
     sendTurnNotification(state, req.game.code).catch(error => console.warn('Push notification failed:', error.message));
   }
 
