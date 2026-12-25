@@ -458,6 +458,24 @@
     showError('Invite Link Copied', new Error(shareUrl));
   };
 
+  window.rematchGame = async function() {
+    const code = window.gameCode || onlineCode;
+    if (!code) return window.newGameClick();
+    try {
+      const response = await AcquireAuth.authFetch(`${API_URL}/api/games/${encodeURIComponent(code)}/rematch`, { method: 'POST', body: {} });
+      const data = await responseJson(response);
+      const newCode = data.game.code;
+      cleanupRealtime();
+      onlineVersion = 0;
+      onlineCode = null;
+      if (window.gameStatePollInterval) clearInterval(window.gameStatePollInterval);
+      window.gameStatePollInterval = null;
+      window.showLobby(newCode);
+    } catch (error) {
+      showError('Could Not Start Rematch', error);
+    }
+  };
+
   window.newGameClick = function() {
     cleanupRealtime();
     onlineVersion = 0;

@@ -351,6 +351,40 @@ app.post('/api/games', requireAuth, requireProfile, asyncRoute(async (req, res) 
   res.status(201).json({ success: true, game: await gamePayload(created) });
 }));
 
+// Create a fresh lobby with the same roster as a finished game. The
+// requester becomes the host and starts the rematch when ready.
+app.post('/api/games/:code/rematch', requireAuth, requireProfile, requireGameMembership, asyncRoute(async (req, res) => {
+  const game = req.game;
+  if (game.status !== 'finished') return res.status(409).json({ success: false, error: 'game_not_finished' });
+
+  let created = null;
+  let lastError = null;
+  for (let attempt = 0; attempt < 8 && !created; attempt++) {
+    const code = generateGameCode();
+    const { data, error } = await supabase
+      .from('games')
+      .insert({ code, host_id: req.user.id, max_players: game.max_players })
+      .select('*')
+      .single();
+    if (!error) created = data;
+    else if (error.code !== '23505') throw error;
+    else lastError = error;
+  }
+  if (!created) throw lastError || new Error('Could not allocate game code');
+
+  // Requester first so they land on seat 0; everyone else keeps the roster.
+  const ordered = [...req.gamePlayers].sort((a, b) => {
+    if (a.user_id === req.user.id) return -1;
+    if (b.user_id === req.user.id) return 1;
+    return 0;
+  });
+  const rows = ordered.map((player, index) => ({ game_id: created.id, user_id: player.user_id, seat_index: index }));
+  const { error: membershipError } = await supabase.from('game_players').insert(rows);
+  if (membershipError) throw membershipError;
+
+  res.status(201).json({ success: true, game: await gamePayload(created) });
+}));
+
 app.post('/api/games/:code/join', requireAuth, requireProfile, asyncRoute(async (req, res) => {
   const game = await getGameByCode(req.params.code);
   if (!game) return res.status(404).json({ success: false, error: 'game_not_found' });
