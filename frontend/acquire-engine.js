@@ -480,6 +480,14 @@
       endGame(state);
       return;
     }
+    // Automatic end: once any chain reaches 41 tiles the game is over,
+    // no declaration needed. (The all-chains-safe condition remains a
+    // manual declaration since ending early is a strategic choice.)
+    if (activeChains(state).some(chain => chainSize(state, chain) >= 41)) {
+      addLog(state, 'A chain reached 41 tiles. The game ends automatically.');
+      endGame(state);
+      return;
+    }
     const player = currentPlayer(state);
     while (player.hand.length < 6 && state.bag.length) player.hand.push(state.bag.pop());
     player.hand.sort((a, b) => a - b);
