@@ -2072,7 +2072,12 @@ function rOver(){
   const largestChain=CHAINS.reduce((max,c)=>cs(c)>cs(max)?c:max,CHAINS[0]);
   const largestSize=cs(largestChain);
   
-  const shareText=`I just won Acquire with $${w.cash.toLocaleString()}! 🏆`;
+  const meo=S.isOnline&&typeof S.viewerSeat==='number'?S.pl[S.viewerSeat]:null;
+  const shareText=meo
+    ?(meo===w
+      ?`I just won Acquire with $${w.cash.toLocaleString()}! 🏆`
+      :`${w.name} won Acquire with $${w.cash.toLocaleString()} — I finished with $${meo.cash.toLocaleString()}. 🏆`)
+    :`${w.name} won Acquire with $${w.cash.toLocaleString()}! 🏆`;
   
   app.innerHTML=`<div class="gameover"><div class="gameover-container">
     <h1>Game Over</h1>
